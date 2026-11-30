@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 25% 97%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 192 91% 36%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 20% 92%;
+    --secondary-foreground: 222 47% 15%;
+    --muted: 210 20% 93%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 192 85% 93%;
+    --accent-foreground: 192 91% 28%;
+    --destructive: 0 72% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 85%;
+    --input: 214 20% 85%;
+    --ring: 192 91% 36%;
+    --radius: 0.5rem;
+    --grid-line: rgba(15, 23, 42, 0.045);
+  }
+
+  .dark {
+    --background: 222 28% 8%;
+    --foreground: 210 25% 93%;
+    --card: 222 24% 11%;
+    --card-foreground: 210 25% 93%;
+    --primary: 189 94% 48%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 220 20% 16%;
+    --secondary-foreground: 210 25% 90%;
+    --muted: 220 20% 15%;
+    --muted-foreground: 215 16% 62%;
+    --accent: 189 55% 16%;
+    --accent-foreground: 189 94% 72%;
+    --destructive: 0 74% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 218 19% 20%;
+    --input: 218 19% 22%;
+    --ring: 189 94% 48%;
+    --grid-line: rgba(148, 163, 184, 0.045);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+}
+
+.led-glow-normal {
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
+}
+
+.led-glow-warning {
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.led-glow-alarm {
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.75);
+}
+
+.led-glow-info {
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.55);
+}
+
+/* Print-friendly styles for Overview and Alarms pages */
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+
+  aside,
+  header,
+  .no-print,
+  button[data-print-hide="true"] {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .print-card {
+    break-inside: avoid;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
+
