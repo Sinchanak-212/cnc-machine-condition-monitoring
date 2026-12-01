@@ -103,10 +103,11 @@ def get_machine_status(
             )
         )
 
-    active_alarm_rows = db.execute(
+    unresolved_alarm_rows = db.execute(
         select(AlarmModel).where(AlarmModel.reset.is_(False))
     ).scalars().all()
-    alarm_outs = [alarm_model_to_out(a) for a in active_alarm_rows]
+    unresolved_alarm_outs = [alarm_model_to_out(a) for a in unresolved_alarm_rows]
+    alarm_outs = [a for a in unresolved_alarm_outs if a.condition_present]
 
     active_alarms_count = sum(
         1 for a in alarm_outs if a.severity == "alarm" and a.condition_present
@@ -114,12 +115,14 @@ def get_machine_status(
     active_warnings_count = sum(
         1 for a in alarm_outs if a.severity == "warning" and a.condition_present
     )
-    unacknowledged_count = sum(1 for a in alarm_outs if not a.acknowledged)
-    awaiting_reset_count = sum(1 for a in alarm_outs if a.can_reset)
+    unacknowledged_count = sum(
+        1 for a in unresolved_alarm_outs if not a.acknowledged
+    )
+    awaiting_reset_count = sum(1 for a in unresolved_alarm_outs if a.can_reset)
 
-    if active_alarms_count > 0 or any(a.severity == "alarm" for a in alarm_outs):
+    if active_alarms_count > 0:
         overall = "alarm"
-    elif active_warnings_count > 0 or any(a.severity == "warning" for a in alarm_outs):
+    elif active_warnings_count > 0:
         if STATUS_RANK[overall] < STATUS_RANK["warning"]:
             overall = "warning"
 

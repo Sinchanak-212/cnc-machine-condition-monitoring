@@ -43,6 +43,30 @@ class Settings:
             os.getenv("CNC_ARTIFACTS_DIR", str(BACKEND_DIR / "artifacts"))
         )
     )
+    hydraulic_data_dir: Path = field(
+        default_factory=lambda: Path(
+            os.getenv(
+                "UCI_HYDRAULIC_DATA_DIR",
+                r"D:\hydraulic-condition-monitoring\data\raw\condition+monitoring+of+hydraulic+systems",
+            )
+        )
+    )
+    hydraulic_processed_dir: Path = field(
+        default_factory=lambda: Path(
+            os.getenv(
+                "UCI_HYDRAULIC_PROCESSED_DIR",
+                r"D:\hydraulic-condition-monitoring\data\processed",
+            )
+        )
+    )
+    hydraulic_artifacts_dir: Path = field(
+        default_factory=lambda: Path(
+            os.getenv(
+                "UCI_HYDRAULIC_ARTIFACTS_DIR",
+                r"D:\hydraulic-condition-monitoring\artifacts",
+            )
+        )
+    )
     enable_simulator: bool = field(
         default_factory=lambda: _parse_bool(os.getenv("CNC_ENABLE_SIMULATOR"), False)
     )

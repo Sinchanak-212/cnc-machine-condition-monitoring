@@ -14,6 +14,10 @@ import type {
   EventItem,
   EventsResponse,
   HealthResponse,
+  HydraulicInferencePayload,
+  HydraulicInferenceResponse,
+  HydraulicMetricsResponse,
+  HydraulicModelStatusResponse,
   InferenceRunPayload,
   InferenceRunResponse,
   MachineStatusResponse,
@@ -840,6 +844,33 @@ export const mockApi: CncMonitorApi = {
       reason:
         "Evaluation metrics are not available until real evaluation results are served by the backend.",
     };
+  },
+
+  async getHydraulicModelStatus(): Promise<HydraulicModelStatusResponse> {
+    return {
+      status: "unavailable",
+      source: "none",
+      reason:
+        "The frontend mock adapter does not provide UCI hydraulic model status. Connect the FastAPI backend to load the trained model.",
+    };
+  },
+
+  async getHydraulicMetrics(): Promise<HydraulicMetricsResponse> {
+    return {
+      available: false,
+      reason:
+        "UCI hydraulic evaluation metrics are unavailable in frontend mock mode.",
+    };
+  },
+
+  async runHydraulicInference(
+    _payload?: HydraulicInferencePayload
+  ): Promise<HydraulicInferenceResponse> {
+    throw new ApiClientError({
+      status: 503,
+      code: "HYDRAULIC_MODEL_UNAVAILABLE",
+      message: "UCI hydraulic inference requires the real FastAPI backend.",
+    });
   },
 
   async getSimulatorStatus(): Promise<SimulatorStatusResponse> {

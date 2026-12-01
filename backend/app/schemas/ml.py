@@ -116,6 +116,62 @@ class MetricsAvailableResponse(BaseModel):
     history: list[TrainingEpochOut] | None = None
 
 
+class HydraulicModelStatusResponse(BaseModel):
+    status: Literal["unavailable", "ready"]
+    source: Literal["model", "none"]
+    reason: str | None = None
+    model_id: str | None = None
+    version: str | None = None
+    task: str | None = None
+    dataset_name: str | None = None
+    dataset_source: str | None = None
+    trained_at: str | None = None
+    input_spec: dict[str, Any] | None = None
+    targets: dict[str, Any] | None = None
+    training: dict[str, Any] | None = None
+    data: dict[str, Any] | None = None
+
+
+class HydraulicMetricsResponse(BaseModel):
+    available: bool
+    reason: str | None = None
+    model_id: str | None = None
+    version: str | None = None
+    evaluated_on: str | None = None
+    overall: dict[str, Any] | None = None
+    targets: dict[str, Any] | None = None
+    training: dict[str, Any] | None = None
+    history: list[dict[str, Any]] | None = None
+
+
+class HydraulicInferenceIn(BaseModel):
+    features: list[float] | None = None
+    cycle_index: int | None = None
+
+
+class HydraulicClassProbabilityOut(BaseModel):
+    value: int
+    label: str
+    probability: float
+
+
+class HydraulicComponentPredictionOut(BaseModel):
+    value: int
+    label: str
+    confidence: float
+    probabilities: list[HydraulicClassProbabilityOut]
+
+
+class HydraulicInferenceResponse(BaseModel):
+    status: Literal["ok"]
+    source: Literal["model"]
+    model_id: str
+    model_version: str
+    inference_time_ms: float
+    cycle_index: int | None = None
+    predictions: dict[str, HydraulicComponentPredictionOut]
+
+
 class SimulatorStatusResponse(BaseModel):
     enabled: bool
     running: bool

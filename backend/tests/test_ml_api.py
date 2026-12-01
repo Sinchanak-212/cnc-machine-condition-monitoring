@@ -1,153 +1,175 @@
-'''Unit tests for the ML API endpoints.
+"""Integration tests for ML model status, evaluation metrics, and inference endpoints."""
 
-These tests spin up the FastAPI app with a temporary Settings configuration that
-uses isolated ``datasets_dir`` and ``artifacts_dir`` directories.  They verify:
+from __future__ import annotations
 
-* ``GET /ml/status`` reports ``unavailable`` when no checkpoint exists and
-  ``ready`` when a checkpoint file is present.
-* ``GET /ml/metrics`` mirrors the same behaviour for ``metrics.json``.
-* ``POST /ml/inference/run`` returns a valid prediction when the checkpoint and
-  a synthetic H5 dataset are available, and raises the appropriate HTTP
-  errors otherwise.
-''' 
-
+from datetime import datetime, timezone
 import json
-import os
-import tempfile
 from pathlib import Path
 
-import h5py
-import pytest
-import torch
 from fastapi.testclient import TestClient
+import h5py
+import numpy as np
 
 from app.config import Settings
-from app.main import create_app
+from app.db.models import ModelRegistryModel
 from ml.model import VibrationCNN1D, save_checkpoint
 
-WINDOW_LEN = 2048
+WINDOW_SIZE = 2048
 CHANNELS = ["X", "Y", "Z"]
 
-@pytest.fixture
-def temp_settings():
-    with tempfile.TemporaryDirectory() as tmpdir:
-        base = Path(tmpdir)
-        settings = Settings(
-            machine_id="test-machine",
-            db_path=base / "test.db",
-            datasets_dir=base / "datasets",
-            artifacts_dir=base / "artifacts",
-            enable_simulator=False,
-            stale_after_seconds=15,
-            cors_origins=["*"],
-            api_prefix="/api/v1",
-        )
-        # ensure dirs exist
-        settings.datasets_dir.mkdir(parents=True, exist_ok=True)
-        settings.artifacts_dir.mkdir(parents=True, exist_ok=True)
-        yield settings
 
-@pytest.fixture
-def client(temp_settings):
-    app = create_app(custom_settings=temp_settings)
-    return TestClient(app)
-
-def create_dummy_checkpoint(settings: Settings, model_id: str = "dummy-model"):
-    model = VibrationCNN1D()
-    payload = {
-        "model_id": model_id,
-        "version": "1.0.test",
-        "trained_at": "2026-12-01T00:00:00Z",
-        "classes": ["good", "bad"],
-        "input_spec": {"window_len": WINDOW_LEN, "channels": CHANNELS},
-        "channel_mean": [0.0, 0.0, 0.0],
-        "channel_std": [1.0, 1.0, 1.0],
-        "state_dict": model.state_dict(),
+def _register_dummy_model(
+    client: TestClient,
+    settings: Settings,
+    model_id: str = "bosch-vib-cnn1d",
+    metrics_payload: dict | None = None,
+) -> Path:
+    ckpt_path = settings.artifacts_dir / "vibration_cnn1d.pt"
+    model = VibrationCNN1D(in_channels=3, num_classes=2)
+    input_spec = {
+        "channels": CHANNELS,
+        "sampling_rate_hz": 2000,
+        "window_size": WINDOW_SIZE,
+        "stride": 1024,
+        "detrend_dc": True,
     }
-    ckpt_path = settings.artifacts_dir / "model_checkpoint.pt"
-    torch.save(payload, ckpt_path)
+    save_checkpoint(
+        path=ckpt_path,
+        model=model,
+        classes=["good", "bad"],
+        input_spec=input_spec,
+        channel_mean=[0.0, 0.0, 0.0],
+        channel_std=[1.0, 1.0, 1.0],
+    )
+    with client.app.state.session_factory() as session:
+        session.add(
+            ModelRegistryModel(
+                model_id=model_id,
+                version="1.0.test",
+                task="Binary Vibration Anomaly Classification (good vs bad)",
+                dataset_name="Bosch CNC Machining Dataset",
+                classes_json=json.dumps(["good", "bad"]),
+                input_spec_json=json.dumps(input_spec),
+                artifact_path=str(ckpt_path),
+                metrics_json=json.dumps(metrics_payload) if metrics_payload else None,
+                trained_at=datetime.now(timezone.utc),
+                is_active=True,
+            )
+        )
+        session.commit()
     return ckpt_path
 
-def create_dummy_metrics(settings: Settings):
-    metrics = {
-        "available": True,
-        "model_id": "dummy-model",
-        "evaluated_on": "test split",
-        "metrics": {"accuracy": 0.99},
-        "confusion_matrix": {"labels": ["good", "bad"], "matrix": [[95, 5], [2, 98]]},
-        "per_class": [],
-        "history": [],
-    }
-    path = settings.artifacts_dir / "metrics.json"
-    path.write_text(json.dumps(metrics))
-    return path
 
-def create_dummy_h5_dataset(settings: Settings, dataset_id: str = "dummy"):
-    data = (torch.randn(WINDOW_LEN, 3) * 0.1).numpy().astype("float32")
-    file_path = settings.datasets_dir / f"{dataset_id}.h5"
-    with h5py.File(str(file_path), "w") as f:
-        f.create_dataset("data", data=data)
-        f.attrs["label"] = 0
-        f.attrs["machine_id"] = "M01"
-        f.attrs["process_id"] = 1
-    return file_path
+def _upload_dummy_h5_dataset(client: TestClient, tmp_path: Path, rows: int = 4096) -> str:
+    h5_path = tmp_path / "vib_sample.h5"
+    arr = np.random.default_rng(7).normal(0.0, 0.25, size=(rows, 3)).astype(np.float32)
+    with h5py.File(h5_path, "w") as hf:
+        ds = hf.create_dataset("vibration_data", data=arr)
+        ds.attrs["sampling_rate_hz"] = 2000.0
 
-def test_status_unavailable(client):
-    resp = client.get("/api/v1/ml/status")
+    with h5_path.open("rb") as fh:
+        resp = client.post(
+            "/api/v1/datasets/upload",
+            files={"file": ("vib_sample.h5", fh, "application/octet-stream")},
+            data={"name": "Sample Vibration", "description": "Test H5 upload"},
+        )
+    assert resp.status_code == 200
+    return str(resp.json()["dataset"]["dataset_id"])
+
+
+def test_model_status_unavailable_by_default(client: TestClient) -> None:
+    resp = client.get("/api/v1/model/status")
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "unavailable"
+    assert data["source"] == "none"
 
-def test_status_ready(temp_settings, client):
-    create_dummy_checkpoint(temp_settings)
-    resp = client.get("/api/v1/ml/status")
+
+def test_model_status_ready_when_registered(client: TestClient, test_settings: Settings) -> None:
+    _register_dummy_model(client, test_settings)
+    resp = client.get("/api/v1/model/status")
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ready"
-    assert data["model_id"] == "dummy-model"
+    assert data["source"] == "model"
+    assert data["model_id"] == "bosch-vib-cnn1d"
+    assert data["classes"] == ["good", "bad"]
 
-def test_metrics_unavailable(client):
-    resp = client.get("/api/v1/ml/metrics")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["available"] is False
+    health = client.get("/api/v1/health").json()
+    assert health["model_loaded"] is True
+    assert health["model_version"] == "1.0.test"
 
-def test_metrics_available(temp_settings, client):
-    create_dummy_metrics(temp_settings)
-    resp = client.get("/api/v1/ml/metrics")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["available"] is True
-    assert data["model_id"] == "dummy-model"
 
-def test_inference_success(temp_settings, client):
-    # Prepare checkpoint, metrics, and a dummy dataset.
-    create_dummy_checkpoint(temp_settings)
-    create_dummy_h5_dataset(temp_settings, "dummy")
-    payload = {"model_id": None, "input": {"dataset_id": "dummy", "window_start_index": 0}}
-    resp = client.post("/api/v1/ml/inference/run", json=payload)
-    assert resp.status_code == 200
-    data = resp.json()
+def test_metrics_unavailable_and_available(client: TestClient, test_settings: Settings) -> None:
+    unavail = client.get("/api/v1/metrics")
+    assert unavail.status_code == 200
+    assert unavail.json()["available"] is False
+
+    metrics_payload = {
+        "available": True,
+        "model_id": "bosch-vib-cnn1d",
+        "evaluated_on": "Held-out test split",
+        "metrics": {"accuracy": 0.95, "f1_macro": 0.91},
+        "confusion_matrix": {"labels": ["good", "bad"], "matrix": [[90, 5], [5, 100]]},
+        "per_class": [
+            {"class_name": "good", "precision": 0.9474, "recall": 0.9474, "f1": 0.9474, "support": 95},
+            {"class_name": "bad", "precision": 0.9524, "recall": 0.9524, "f1": 0.9524, "support": 105},
+        ],
+        "history": [{"epoch": 1, "train_loss": 0.4, "val_loss": 0.35, "train_acc": 0.85, "val_acc": 0.88}],
+    }
+    _register_dummy_model(client, test_settings, metrics_payload=metrics_payload)
+
+    avail = client.get("/api/v1/metrics")
+    assert avail.status_code == 200
+    body = avail.json()
+    assert body["available"] is True
+    assert body["model_id"] == "bosch-vib-cnn1d"
+    assert body["confusion_matrix"]["labels"] == ["good", "bad"]
+
+
+def test_inference_requires_model_and_valid_dataset_window(
+    client: TestClient,
+    test_settings: Settings,
+    tmp_path: Path,
+) -> None:
+    ds_id = _upload_dummy_h5_dataset(client, tmp_path)
+
+    # Without model -> 503 MODEL_UNAVAILABLE
+    no_model = client.post(
+        "/api/v1/inference/run",
+        json={"input": {"dataset_id": ds_id, "window_start_index": 0}},
+    )
+    assert no_model.status_code == 503
+    assert no_model.json()["error"]["code"] == "MODEL_UNAVAILABLE"
+
+    _register_dummy_model(client, test_settings)
+
+    # Missing dataset -> 404 DATASET_NOT_FOUND
+    missing_ds = client.post(
+        "/api/v1/inference/run",
+        json={"input": {"dataset_id": "ds-nonexistent", "window_start_index": 0}},
+    )
+    assert missing_ds.status_code == 404
+    assert missing_ds.json()["error"]["code"] == "DATASET_NOT_FOUND"
+
+    # Out-of-range window -> 400 INVALID_WINDOW_RANGE
+    bad_win = client.post(
+        "/api/v1/inference/run",
+        json={"input": {"dataset_id": ds_id, "window_start_index": 3500}},
+    )
+    assert bad_win.status_code == 400
+    assert bad_win.json()["error"]["code"] == "INVALID_WINDOW_RANGE"
+
+    # Valid inference
+    ok = client.post(
+        "/api/v1/inference/run",
+        json={"input": {"dataset_id": ds_id, "window_start_index": 0}},
+    )
+    assert ok.status_code == 200
+    data = ok.json()
     assert data["status"] == "ok"
     assert data["source"] == "model"
-    pred = data["prediction"]
-    assert pred["label"] in ["good", "bad"]
-    assert set(pred["classes"]) == {"good", "bad"}
-    assert isinstance(pred["probabilities"], dict)
-    preview = data["signals_preview"]
-    assert preview["channels"] == CHANNELS
-    assert isinstance(preview["samples"], list)
-
-def test_inference_no_checkpoint(temp_settings, client):
-    # No checkpoint file – expect 503.
-    create_dummy_h5_dataset(temp_settings, "dummy")
-    payload = {"model_id": None, "input": {"dataset_id": "dummy", "window_start_index": 0}}
-    resp = client.post("/api/v1/ml/inference/run", json=payload)
-    assert resp.status_code == 503
-
-def test_inference_missing_dataset(temp_settings, client):
-    create_dummy_checkpoint(temp_settings)
-    payload = {"model_id": None, "input": {"dataset_id": "nonexistent", "window_start_index": 0}}
-    resp = client.post("/api/v1/ml/inference/run", json=payload)
-    assert resp.status_code == 404
-
+    assert data["prediction"]["label"] in ["good", "bad"]
+    assert data["prediction"]["classes"] == ["good", "bad"]
+    assert isinstance(data["signals_preview"]["sampling_rate_hz"], float)
+    assert len(data["signals_preview"]["samples"]) == 128

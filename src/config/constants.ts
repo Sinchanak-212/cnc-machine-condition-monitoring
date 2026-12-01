@@ -63,6 +63,7 @@ export const SUBSYSTEM_LABELS: Record<string, string> = {
 
 export const SIMULATOR_SCENARIOS = [
   { value: "normal", label: "Normal Operation" },
+  { value: "warning_only", label: "Warning-Only Operation" },
   { value: "low_air_pressure", label: "Low Air Pressure" },
   { value: "low_hydraulic_oil", label: "Hydraulic Oil Level Low" },
   { value: "low_hydraulic_pressure", label: "Hydraulic Pressure Low" },

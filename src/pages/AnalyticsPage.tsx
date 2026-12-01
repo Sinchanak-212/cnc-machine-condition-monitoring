@@ -1,25 +1,5 @@
-import { useMemo, useState } from "react";
-import {
-  BrainCircuit,
-  ChevronDown,
-  ChevronRight,
-  Info,
-  Play,
-  Sparkles,
-} from "lucide-react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { ApiClientError } from "@/api/client";
-import type { InferenceRunResponse } from "@/api/types";
+import { BrainCircuit, Play, RefreshCw } from "lucide-react";
 import { EmptyState, ErrorState, PanelSkeleton } from "@/components/common/States";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import {
   Badge,
   Button,
@@ -28,352 +8,242 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Input,
-  Select,
 } from "@/components/common/ui";
-import { BoschDatasetCard } from "@/components/ml/BoschDatasetCard";
-import { EvaluationMetricsPanel } from "@/components/ml/ConfusionMatrixHeatmap";
 import { ENV } from "@/config/env";
-import { useDatasets } from "@/hooks/useDatasets";
-import { useInference } from "@/hooks/useInference";
-import { useMetrics } from "@/hooks/useMetrics";
-import { useModelStatus } from "@/hooks/useModelStatus";
+import {
+  useHydraulicInference,
+  useHydraulicMetrics,
+  useHydraulicModelStatus,
+} from "@/hooks/useHydraulicAnalytics";
 import { formatUtcTimestamp } from "@/lib/utils";
 
-const EXPECTED_SCHEMA_EXAMPLE = {
-  model_status: {
-    status: "unavailable | ready",
-    source: "model | none",
-    model_id: null,
-    version: null,
-    task: null,
-    dataset_name: null,
-    classes: [],
-    input_spec: null,
-    trained_at: null,
-  },
-  inference_run: {
-    status: "ok",
-    source: "model",
-    model_id: null,
-    model_version: null,
-    inference_time_ms: null,
-    prediction: {
-      label: null,
-      classes: [],
-      probabilities: {},
-    },
-    signals_preview: {
-      channels: [],
-      sampling_rate_hz: null,
-      samples: [],
-    },
-  },
-  metrics: {
-    available: false,
-    reason: null,
-  },
-};
+const HYDRAULIC_TARGETS = [
+  { key: "cooler_condition", label: "Cooler condition" },
+  { key: "valve_condition", label: "Valve condition" },
+  { key: "internal_pump_leakage", label: "Internal pump leakage" },
+  { key: "accumulator_pressure", label: "Accumulator pressure" },
+] as const;
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function displayNumber(value: unknown): string {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value.toLocaleString()
+    : "--";
+}
+
+function percent(value: number): string {
+  return `${(value * 100).toFixed(1)}%`;
+}
 
 export function AnalyticsPage() {
-  const [selectedDatasetId, setSelectedDatasetId] = useState("");
-  const [windowStartIndex, setWindowStartIndex] = useState(0);
-  const [inferenceResult, setInferenceResult] =
-    useState<InferenceRunResponse | null>(null);
-  const [modelUnavailableMsg, setModelUnavailableMsg] = useState<string | null>(
-    null
-  );
-  const [schemaOpen, setSchemaOpen] = useState(false);
-
-  const modelStatusQuery = useModelStatus();
-  const datasetsQuery = useDatasets();
-  const metricsQuery = useMetrics();
-  const inferenceMutation = useInference();
-
-  const modelReady = modelStatusQuery.data?.status === "ready";
-  const datasets = datasetsQuery.data?.items ?? [];
-
-  const handleRunInference = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedDatasetId) return;
-    setModelUnavailableMsg(null);
-    try {
-      const res = await inferenceMutation.mutateAsync({
-        model_id: modelStatusQuery.data?.model_id ?? undefined,
-        input: {
-          dataset_id: selectedDatasetId,
-          window_start_index: windowStartIndex,
-        },
-      });
-      setInferenceResult(res);
-    } catch (err) {
-      if (
-        err instanceof ApiClientError &&
-        (err.status === 503 || err.code === "MODEL_UNAVAILABLE")
-      ) {
-        setInferenceResult(null);
-        setModelUnavailableMsg(err.message);
-      }
-    }
-  };
-
-  const previewChartData = useMemo(() => {
-    if (!inferenceResult?.signals_preview?.samples) return [];
-    return inferenceResult.signals_preview.samples.map((sample, index) => ({
-      index,
-      ...sample,
-    }));
-  }, [inferenceResult]);
+  const statusQuery = useHydraulicModelStatus();
+  const metricsQuery = useHydraulicMetrics();
+  const inferenceMutation = useHydraulicInference();
+  const model = statusQuery.data;
+  const metrics = metricsQuery.data;
+  const training = asRecord(model?.training);
+  const split = asRecord(training?.split);
+  const data = asRecord(model?.data);
+  const inputSpec = asRecord(model?.input_spec);
+  const ready = model?.status === "ready";
+  const inference = inferenceMutation.data;
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-2 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-muted-foreground">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
-        <p>
-          Deep-learning categories are defined by the training dataset
-          (vibration anomaly) and are separate from rule-based threshold alarms.
-        </p>
+      <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-muted-foreground">
+        This panel uses the UCI hydraulic-system dataset and its four component
+        targets. It is separate from the Bosch CNC vibration model and from
+        rule-based machine alarms. The stability flag is not a prediction target.
+        {ENV.USE_MOCK && (
+          <p className="mt-1 font-medium text-amber-700 dark:text-amber-300">
+            Frontend mock mode is active; model predictions are intentionally
+            unavailable. Set VITE_USE_MOCK=false to connect to FastAPI.
+          </p>
+        )}
       </div>
 
-      {/* Model Status Card */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BrainCircuit className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Model Registration Status</span>
+            Hydraulic model registration
           </CardTitle>
           <CardDescription>
-            Served exclusively by GET /model/status
+            Live artifact status from GET /hydraulic/model/status
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {modelStatusQuery.isLoading ? (
+          {statusQuery.isLoading ? (
             <PanelSkeleton rows={2} className="border-0 shadow-none" />
-          ) : modelStatusQuery.isError ? (
+          ) : statusQuery.isError ? (
             <ErrorState
-              title="Failed to query model status"
-              error={modelStatusQuery.error}
-              onRetry={() => modelStatusQuery.refetch()}
+              title="Could not load hydraulic model status"
+              error={statusQuery.error}
+              onRetry={() => statusQuery.refetch()}
             />
-          ) : modelStatusQuery.data?.status === "unavailable" ? (
+          ) : !ready ? (
             <EmptyState
-              title="No trained model is registered. Predictions are unavailable."
+              title="Trained UCI hydraulic model unavailable"
               description={
-                modelStatusQuery.data.reason ??
-                "Register a trained model on the FastAPI backend to enable vibration anomaly inference."
+                model?.reason ??
+                "The backend has not registered a trained hydraulic checkpoint and metadata."
               }
               icon={<BrainCircuit className="h-8 w-8 text-muted-foreground" />}
             />
-          ) : modelStatusQuery.data ? (
+          ) : (
             <div className="space-y-3 text-xs">
-              <div className="flex items-center gap-2">
-                <StatusBadge status="normal" labelOverride="Model Ready" />
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                  Real model ready
+                </Badge>
                 <span className="font-mono text-muted-foreground">
-                  {modelStatusQuery.data.model_id} (v
-                  {modelStatusQuery.data.version ?? "--"})
+                  {model.model_id} · v{model.version}
                 </span>
               </div>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded border border-border p-2.5">
-                  <dt className="text-muted-foreground">Task</dt>
-                  <dd className="mt-0.5 font-semibold">
-                    {modelStatusQuery.data.task ?? "--"}
-                  </dd>
-                </div>
-                <div className="rounded border border-border p-2.5">
                   <dt className="text-muted-foreground">Dataset</dt>
-                  <dd className="mt-0.5 font-semibold">
-                    {modelStatusQuery.data.dataset_name ?? "--"}
+                  <dd className="mt-0.5 font-semibold">{model.dataset_name}</dd>
+                  <dd className="text-muted-foreground">{model.dataset_source}</dd>
+                </div>
+                <div className="rounded border border-border p-2.5">
+                  <dt className="text-muted-foreground">Training set</dt>
+                  <dd className="mt-0.5 font-mono">
+                    {displayNumber(split?.n_train)} cycles ·{" "}
+                    {displayNumber(inputSpec?.feature_count)} features
                   </dd>
                 </div>
                 <div className="rounded border border-border p-2.5">
-                  <dt className="text-muted-foreground">Classes (API)</dt>
+                  <dt className="text-muted-foreground">Validation / test</dt>
                   <dd className="mt-0.5 font-mono">
-                    {(modelStatusQuery.data.classes ?? []).join(", ") || "--"}
+                    {displayNumber(split?.n_val)} / {displayNumber(split?.n_test)} cycles
                   </dd>
                 </div>
                 <div className="rounded border border-border p-2.5">
-                  <dt className="text-muted-foreground">Trained At</dt>
+                  <dt className="text-muted-foreground">Training</dt>
                   <dd className="mt-0.5 font-mono">
-                    {formatUtcTimestamp(modelStatusQuery.data.trained_at)}
+                    Seed {displayNumber(training?.seed)} · epoch{" "}
+                    {displayNumber(training?.best_epoch)}
+                  </dd>
+                  <dd className="text-muted-foreground">
+                    {formatUtcTimestamp(model.trained_at)}
                   </dd>
                 </div>
               </dl>
-              {modelStatusQuery.data.input_spec && (
-                <div className="rounded border border-border bg-muted/30 p-2.5 font-mono text-[11px]">
-                  Input spec: {JSON.stringify(modelStatusQuery.data.input_spec)}
-                </div>
-              )}
+              <p className="text-muted-foreground">
+                {displayNumber(data?.cycle_count)} source cycles · train-only
+                feature scaling · temporal block split with boundary purge
+              </p>
             </div>
-          ) : null}
+          )}
         </CardContent>
       </Card>
 
-      {/* Run Inference Panel */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Play className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Run Vibration Anomaly Inference</span>
-          </CardTitle>
+          <CardTitle>Four-component condition inference</CardTitle>
           <CardDescription>
-            Executes POST /inference/run on an uploaded dataset window
+            Predicts one held-out UCI test cycle using POST /hydraulic/inference.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <form
-            onSubmit={handleRunInference}
-            className="grid gap-3 sm:grid-cols-3 sm:items-end"
+          <Button
+            onClick={() => inferenceMutation.mutate({})}
+            disabled={!ready || inferenceMutation.isPending}
           >
-            <div>
-              <label
-                htmlFor="inf-dataset"
-                className="mb-1 block text-xs font-medium text-foreground"
-              >
-                Uploaded Dataset
-              </label>
-              <Select
-                id="inf-dataset"
-                value={selectedDatasetId}
-                onChange={(e) => setSelectedDatasetId(e.target.value)}
-                disabled={!modelReady || datasets.length === 0}
-              >
-                <option value="">
-                  {datasets.length === 0
-                    ? "No uploaded datasets available"
-                    : "Select a dataset..."}
-                </option>
-                {datasets.map((ds) => (
-                  <option key={ds.dataset_id} value={ds.dataset_id}>
-                    {ds.name} ({ds.filename})
-                  </option>
-                ))}
-              </Select>
-            </div>
+            {inferenceMutation.isPending ? (
+              <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4" aria-hidden="true" />
+            )}
+            {inferenceMutation.isPending
+              ? "Running model..."
+              : "Predict held-out test cycle"}
+          </Button>
 
-            <div>
-              <label
-                htmlFor="inf-window"
-                className="mb-1 block text-xs font-medium text-foreground"
-              >
-                Window Start Index
-              </label>
-              <Input
-                id="inf-window"
-                type="number"
-                min={0}
-                value={windowStartIndex}
-                onChange={(e) => setWindowStartIndex(Number(e.target.value) || 0)}
-                disabled={!modelReady}
-              />
-            </div>
-
-            <div>
-              <Button
-                type="submit"
-                disabled={
-                  !modelReady || !selectedDatasetId || inferenceMutation.isPending
-                }
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                {inferenceMutation.isPending ? "Running..." : "Run inference"}
-              </Button>
-            </div>
-          </form>
-
-          {!modelReady && (
+          {!ready && (
             <p className="text-xs text-muted-foreground">
-              Inference is disabled because no trained model is currently
-              registered on the backend.
+              Inference is disabled until the backend reports a valid trained
+              checkpoint and preprocessing metadata.
             </p>
           )}
-
-          {modelUnavailableMsg && (
-            <EmptyState
-              title="No trained model is registered. Predictions are unavailable."
-              description={modelUnavailableMsg}
+          {inferenceMutation.isError && (
+            <ErrorState
+              title="Hydraulic inference failed"
+              error={inferenceMutation.error}
+              onRetry={() => inferenceMutation.mutate({})}
             />
           )}
-
-          {inferenceResult && inferenceResult.source === "model" && (
-            <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge className="border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300">
-                    Model output
-                  </Badge>
-                  <span className="font-mono text-sm font-bold text-foreground">
-                    Predicted class: {inferenceResult.prediction.label}
-                  </span>
-                </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {inferenceResult.model_id} v{inferenceResult.model_version} |{" "}
-                  {inferenceResult.inference_time_ms} ms
+          {inference && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                  Backend model output
+                </Badge>
+                <span className="font-mono text-muted-foreground">
+                  Held-out cycle {inference.cycle_index ?? "--"} ·{" "}
+                  {inference.model_id} v{inference.model_version} ·{" "}
+                  {inference.inference_time_ms} ms
                 </span>
               </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-foreground">
-                  Class Probabilities (API)
-                </p>
-                {inferenceResult.prediction.classes.map((cls) => {
-                  const prob =
-                    inferenceResult.prediction.probabilities[cls] ?? 0;
-                  const pct = Math.max(0, Math.min(100, prob * 100));
+              <div className="grid gap-3 md:grid-cols-2">
+                {HYDRAULIC_TARGETS.map(({ key, label }) => {
+                  const prediction = inference.predictions[key];
+                  if (!prediction) return null;
                   return (
-                    <div key={cls} className="space-y-1">
-                      <div className="flex justify-between font-mono text-xs">
-                        <span>{cls}</span>
-                        <span>{pct.toFixed(2)}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded bg-muted">
-                        <div
-                          className="h-full bg-primary"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
+                    <Card key={key}>
+                      <CardHeader className="pb-2">
+                        <CardTitle>{label}</CardTitle>
+                        <CardDescription>
+                          {prediction.label} · original value {prediction.value}
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-muted-foreground">Confidence</span>
+                          <span className="font-mono font-semibold">
+                            {percent(prediction.confidence)}
+                          </span>
+                        </div>
+                        {prediction.probabilities.map((item) => (
+                          <div key={item.value} className="space-y-1">
+                            <div className="flex justify-between gap-2 text-[11px]">
+                              <span className="text-muted-foreground">{item.label}</span>
+                              <span className="font-mono">
+                                {percent(item.probability)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded bg-muted">
+                              <div
+                                className="h-full bg-primary"
+                                style={{
+                                  width: `${Math.min(100, item.probability * 100)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </CardContent>
+                    </Card>
                   );
                 })}
               </div>
-
-              {previewChartData.length > 0 && (
-                <div
-                  className="h-48 w-full"
-                  role="img"
-                  aria-label="Vibration window signal preview"
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={previewChartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="index" tick={{ fontSize: 10 }} />
-                      <YAxis tick={{ fontSize: 10 }} />
-                      <Tooltip />
-                      {inferenceResult.signals_preview.channels.map((ch, idx) => (
-                        <Line
-                          key={ch}
-                          type="monotone"
-                          dataKey={ch}
-                          stroke={["#06b6d4", "#10b981", "#f59e0b"][idx % 3]}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                      ))}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Evaluation Metrics */}
       <Card>
         <CardHeader>
-          <CardTitle>Evaluation Metrics</CardTitle>
+          <CardTitle>Held-out test evaluation</CardTitle>
           <CardDescription>
-            Metrics served by GET /metrics (never computed client-side)
+            Per-component metrics and confusion matrices are loaded from
+            GET /hydraulic/metrics; test data was not used for model selection.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -381,49 +251,133 @@ export function AnalyticsPage() {
             <PanelSkeleton rows={3} className="border-0 shadow-none" />
           ) : metricsQuery.isError ? (
             <ErrorState
-              title="Failed to load evaluation metrics"
+              title="Could not load hydraulic evaluation metrics"
               error={metricsQuery.error}
               onRetry={() => metricsQuery.refetch()}
             />
-          ) : !metricsQuery.data || !metricsQuery.data.available ? (
+          ) : !metrics || !metrics.available ? (
             <EmptyState
-              title="Evaluation metrics are not available until real evaluation results are served by the backend."
-              description={metricsQuery.data?.reason}
+              title="Hydraulic evaluation metrics unavailable"
+              description={metrics?.reason ?? undefined}
             />
           ) : (
-            <EvaluationMetricsPanel data={metricsQuery.data} />
+            <div className="space-y-4">
+              <div className="text-xs text-muted-foreground">
+                {metrics.evaluated_on} · {metrics.model_id} v{metrics.version}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  ["Exact-match accuracy", metrics.overall.exact_match_accuracy],
+                  ["Mean target accuracy", metrics.overall.mean_target_accuracy],
+                  ["Mean macro F1", metrics.overall.mean_target_f1_macro],
+                ].map(([label, value]) => (
+                  <Card key={label}>
+                    <CardContent className="p-4">
+                      <p className="text-xs text-muted-foreground">{label}</p>
+                      <p className="mt-1 font-mono text-2xl font-bold">
+                        {typeof value === "number" ? percent(value) : "--"}
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              {HYDRAULIC_TARGETS.map(({ key, label }) => {
+                const target = metrics.targets[key];
+                if (!target) return null;
+                return (
+                  <Card key={key}>
+                    <CardHeader>
+                      <CardTitle>{label}</CardTitle>
+                      <CardDescription>
+                        Accuracy {percent(target.metrics.accuracy)} · Precision{" "}
+                        {percent(target.metrics.precision_macro)} · Recall{" "}
+                        {percent(target.metrics.recall_macro)} · Macro F1{" "}
+                        {percent(target.metrics.f1_macro)}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-[11px]">
+                          <thead>
+                            <tr>
+                              <th className="border border-border bg-muted/40 p-2 text-left">
+                                Actual \ Predicted
+                              </th>
+                              {target.confusion_matrix.labels.map((classLabel) => (
+                                <th
+                                  key={classLabel}
+                                  className="border border-border bg-muted/40 p-2"
+                                >
+                                  {classLabel}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {target.confusion_matrix.matrix.map((row, rowIndex) => (
+                              <tr key={target.confusion_matrix.labels[rowIndex]}>
+                                <th className="border border-border bg-muted/40 p-2 text-left">
+                                  {target.confusion_matrix.labels[rowIndex]}
+                                </th>
+                                {row.map((count, columnIndex) => (
+                                  <td
+                                    key={target.confusion_matrix.numeric_labels[columnIndex]}
+                                    className="border border-border p-2 text-center font-mono"
+                                  >
+                                    {count}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-xs">
+                          <thead>
+                            <tr className="border-b border-border text-left text-muted-foreground">
+                              <th className="py-2 pr-3">Class</th>
+                              <th className="py-2 pr-3">Precision</th>
+                              <th className="py-2 pr-3">Recall</th>
+                              <th className="py-2 pr-3">F1</th>
+                              <th className="py-2">Support</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {target.per_class.map((item) => (
+                              <tr key={item.value} className="border-b border-border/60">
+                                <td className="py-2 pr-3">
+                                  {item.label} ({item.value})
+                                </td>
+                                <td className="py-2 pr-3 font-mono">
+                                  {percent(item.precision)}
+                                </td>
+                                <td className="py-2 pr-3 font-mono">
+                                  {percent(item.recall)}
+                                </td>
+                                <td className="py-2 pr-3 font-mono">
+                                  {percent(item.f1)}
+                                </td>
+                                <td className="py-2 font-mono">{item.support}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {target.weak_classes.length > 0 && (
+                        <p className="text-xs text-amber-700 dark:text-amber-300">
+                          Weak classes (F1 below 0.50):{" "}
+                          {target.weak_classes.map((item) => item.label).join(", ")}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           )}
         </CardContent>
       </Card>
-
-      {/* Expected Schema Collapsible in Mock Mode */}
-      {ENV.USE_MOCK && (
-        <Card>
-          <button
-            type="button"
-            onClick={() => setSchemaOpen((v) => !v)}
-            aria-expanded={schemaOpen}
-            className="flex w-full items-center justify-between p-4 text-left text-xs font-semibold text-foreground hover:bg-muted/30"
-          >
-            <span>Expected response format (mock mode schema reference)</span>
-            {schemaOpen ? (
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-          {schemaOpen && (
-            <CardContent>
-              <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-[11px] text-muted-foreground">
-                {JSON.stringify(EXPECTED_SCHEMA_EXAMPLE, null, 2)}
-              </pre>
-            </CardContent>
-          )}
-        </Card>
-      )}
-
-      {/* Static Bosch Dataset Card */}
-      <BoschDatasetCard showClassNote />
     </div>
   );
 }

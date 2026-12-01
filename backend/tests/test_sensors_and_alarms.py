@@ -198,9 +198,15 @@ def test_alarm_on_delay_hysteresis_and_ack_reset_lifecycle(client) -> None:
             ]
         },
     )
-    cleared = client.get("/api/v1/alarms/active").json()["items"][0]
+    assert client.get("/api/v1/alarms/active").json()["total"] == 0
+    cleared_history = client.get(
+        "/api/v1/alarms/history?reset=false&code=LOW_AIR_PRESSURE"
+    ).json()
+    assert cleared_history["total"] == 1
+    cleared = cleared_history["items"][0]
     assert cleared["condition_present"] is False
     assert cleared["can_reset"] is False
+    assert client.get("/api/v1/machine/status").json()["overall"] == "normal"
 
     # Reset before acknowledge -> 409 ALARM_NOT_ACKNOWLEDGED
     r2 = client.post(
@@ -236,6 +242,106 @@ def test_alarm_on_delay_hysteresis_and_ack_reset_lifecycle(client) -> None:
     events = client.get("/api/v1/events?limit=10").json()["items"]
     assert any(e["type"] == "reset" for e in events)
     assert any(e["type"] == "ack" for e in events)
+
+
+def test_recurrence_reapplies_on_delay_and_preserves_audit(client) -> None:
+    t0 = datetime.now(timezone.utc) - timedelta(seconds=10)
+
+    for offset in (0, 3):
+        client.post(
+            "/api/v1/ingest/readings",
+            json={
+                "readings": [
+                    {
+                        "sensor_id": "air_pressure",
+                        "value": 4.0,
+                        "timestamp": _iso(t0 + timedelta(seconds=offset)),
+                    }
+                ]
+            },
+        )
+
+    first_alarm = client.get("/api/v1/alarms/active").json()["items"][0]
+    first_alarm_id = first_alarm["alarm_id"]
+    first_triggered_at = first_alarm["triggered_at"]
+
+    client.post(
+        "/api/v1/ingest/readings",
+        json={
+            "readings": [
+                {
+                    "sensor_id": "air_pressure",
+                    "value": 6.3,
+                    "timestamp": _iso(t0 + timedelta(seconds=4)),
+                }
+            ]
+        },
+    )
+    assert client.get("/api/v1/alarms/active").json()["total"] == 0
+    assert client.get("/api/v1/machine/status").json()["overall"] == "normal"
+
+    acknowledged = client.post(
+        f"/api/v1/alarms/{first_alarm_id}/acknowledge",
+        json={"actor": "operator-2", "note": "First occurrence cleared."},
+    )
+    assert acknowledged.status_code == 200
+
+    client.post(
+        "/api/v1/ingest/readings",
+        json={
+            "readings": [
+                {
+                    "sensor_id": "air_pressure",
+                    "value": 4.0,
+                    "timestamp": _iso(t0 + timedelta(seconds=12)),
+                }
+            ]
+        },
+    )
+    assert client.get("/api/v1/alarms/active").json()["total"] == 0
+
+    client.post(
+        "/api/v1/ingest/readings",
+        json={
+            "readings": [
+                {
+                    "sensor_id": "air_pressure",
+                    "value": 3.9,
+                    "timestamp": _iso(t0 + timedelta(seconds=15)),
+                }
+            ]
+        },
+    )
+    active = client.get("/api/v1/alarms/active").json()["items"]
+    assert len(active) == 1
+    second_alarm = active[0]
+    assert second_alarm["alarm_id"] != first_alarm_id
+    assert second_alarm["triggered_at"] > first_triggered_at
+    assert second_alarm["acknowledged"] is False
+    assert second_alarm["acknowledged_at"] is None
+
+    client.post(
+        "/api/v1/ingest/readings",
+        json={
+            "readings": [
+                {
+                    "sensor_id": "air_pressure",
+                    "value": 3.8,
+                    "timestamp": _iso(t0 + timedelta(seconds=18)),
+                }
+            ]
+        },
+    )
+    history = client.get(
+        "/api/v1/alarms/history?reset=false&code=LOW_AIR_PRESSURE&page_size=100"
+    ).json()
+    assert history["total"] == 2
+    prior = next(
+        item for item in history["items"] if item["alarm_id"] == first_alarm_id
+    )
+    assert prior["condition_present"] is False
+    assert prior["acknowledged"] is True
+    assert prior["acknowledged_by"] == "operator-2"
 
 
 def test_all_nine_alarms_and_history_downsampling(client) -> None:

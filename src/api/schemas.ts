@@ -335,6 +335,99 @@ export const MetricsResponseSchema = z.discriminatedUnion("available", [
   MetricsAvailableSchema,
 ]);
 
+export const HydraulicModelStatusResponseSchema = z.object({
+  status: z.enum(["unavailable", "ready"]),
+  source: z.enum(["model", "none"]),
+  reason: z.string().nullable().optional(),
+  model_id: z.string().nullable().optional(),
+  version: z.string().nullable().optional(),
+  task: z.string().nullable().optional(),
+  dataset_name: z.string().nullable().optional(),
+  dataset_source: z.string().nullable().optional(),
+  trained_at: z.string().nullable().optional(),
+  input_spec: z.record(z.unknown()).nullable().optional(),
+  targets: z.record(z.unknown()).nullable().optional(),
+  training: z.record(z.unknown()).nullable().optional(),
+  data: z.record(z.unknown()).nullable().optional(),
+});
+
+export const HydraulicMetricsUnavailableSchema = z.object({
+  available: z.literal(false),
+  reason: z.string().nullable().optional(),
+});
+
+const HydraulicPerClassMetricSchema = z.object({
+  value: z.number(),
+  label: z.string(),
+  precision: z.number(),
+  recall: z.number(),
+  f1: z.number(),
+  support: z.number(),
+});
+
+const HydraulicTargetMetricsSchema = z.object({
+  metrics: z.object({
+    accuracy: z.number(),
+    precision_macro: z.number(),
+    recall_macro: z.number(),
+    f1_macro: z.number(),
+  }),
+  confusion_matrix: z.object({
+    labels: z.array(z.string()),
+    numeric_labels: z.array(z.number()),
+    matrix: z.array(z.array(z.number())),
+  }),
+  per_class: z.array(HydraulicPerClassMetricSchema),
+  weak_classes: z.array(HydraulicPerClassMetricSchema),
+});
+
+export const HydraulicMetricsAvailableSchema = z.object({
+  available: z.literal(true),
+  model_id: z.string(),
+  version: z.string(),
+  evaluated_on: z.string(),
+  overall: z.object({
+    exact_match_accuracy: z.number(),
+    mean_target_accuracy: z.number(),
+    mean_target_f1_macro: z.number(),
+    n_cycles: z.number(),
+  }),
+  targets: z.record(HydraulicTargetMetricsSchema),
+  training: z.record(z.unknown()).nullable().optional(),
+  history: z
+    .array(z.record(z.union([z.number(), z.string()])))
+    .nullable()
+    .optional(),
+});
+
+export const HydraulicMetricsResponseSchema = z.discriminatedUnion("available", [
+  HydraulicMetricsUnavailableSchema,
+  HydraulicMetricsAvailableSchema,
+]);
+
+export const HydraulicInferenceResponseSchema = z.object({
+  status: z.literal("ok"),
+  source: z.literal("model"),
+  model_id: z.string(),
+  model_version: z.string(),
+  inference_time_ms: z.number(),
+  cycle_index: z.number().nullable().optional(),
+  predictions: z.record(
+    z.object({
+      value: z.number(),
+      label: z.string(),
+      confidence: z.number(),
+      probabilities: z.array(
+        z.object({
+          value: z.number(),
+          label: z.string(),
+          probability: z.number(),
+        })
+      ),
+    })
+  ),
+});
+
 export const SimulatorStatusResponseSchema = z.object({
   enabled: z.boolean(),
   running: z.boolean(),

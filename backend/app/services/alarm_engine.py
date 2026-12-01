@@ -246,6 +246,42 @@ def classify_sensor_reading(
     return "normal"
 
 
+def _update_alarm_reading(
+    alarm: AlarmModel,
+    sensor: SensorModel,
+    threshold: ThresholdModel | None,
+    value: float | None,
+    display_state: str,
+    severity: str,
+    source: str,
+) -> None:
+    if sensor.kind == "switch":
+        measured_value = display_state
+        measured_is_numeric = False
+        threshold_value = sensor.healthy_state or "OK"
+        threshold_is_numeric = False
+    else:
+        numeric_limit = (
+            threshold.alarm_value
+            if severity == "alarm" and threshold
+            else (threshold.warning_value if threshold else None)
+        )
+        measured_value = str(value) if value is not None else None
+        measured_is_numeric = value is not None
+        threshold_value = str(numeric_limit) if numeric_limit is not None else None
+        threshold_is_numeric = numeric_limit is not None
+
+    alarm.severity = severity
+    alarm.measured_value = measured_value
+    alarm.measured_is_numeric = measured_is_numeric
+    alarm.threshold_value = threshold_value
+    alarm.threshold_is_numeric = threshold_is_numeric
+    alarm.unit = sensor.unit
+    alarm.comparison = threshold.comparison if threshold else None
+    alarm.threshold_is_example = threshold.is_example if threshold else True
+    alarm.source = source
+
+
 def evaluate_alarm_lifecycle(
     session: Session,
     sensor: SensorModel,
@@ -267,6 +303,7 @@ def evaluate_alarm_lifecycle(
         select(AlarmModel).where(
             AlarmModel.code == sensor.alarm_code,
             AlarmModel.reset.is_(False),
+            AlarmModel.condition_present.is_(True),
         )
     ).scalar_one_or_none()
 
@@ -275,88 +312,7 @@ def evaluate_alarm_lifecycle(
         tracker = AlarmStateTrackerModel(sensor_id=sensor.sensor_id)
         session.add(tracker)
 
-    if status in {"warning", "alarm"}:
-        effective_severity = str(meta["severity"]) if status == "alarm" else status
-        on_delay_s = float(threshold.on_delay_s or 0.0) if threshold else 0.0
-
-        if active_alarm is not None:
-            # Keep active alarm updated
-            active_alarm.condition_present = True
-            active_alarm.cleared_at = None
-            active_alarm.severity = effective_severity
-            active_alarm.measured_value = (
-                display_state if sensor.kind == "switch" else (str(value) if value is not None else None)
-            )
-            active_alarm.measured_is_numeric = sensor.kind != "switch"
-            active_alarm.source = source
-            tracker.pending_severity = effective_severity
-            tracker.pending_since = tracker.pending_since or ts_utc
-            tracker.last_evaluated_at = ts_utc
-            return
-
-        # Track on-delay before raising a new alarm
-        if tracker.pending_since is None or tracker.pending_severity != effective_severity:
-            tracker.pending_severity = effective_severity
-            tracker.pending_since = ts_utc
-            tracker.last_evaluated_at = ts_utc
-            if on_delay_s > 0:
-                return
-        else:
-            tracker.last_evaluated_at = ts_utc
-
-        elapsed = (ts_utc - (_ensure_utc(tracker.pending_since) or ts_utc)).total_seconds()
-        if elapsed < on_delay_s:
-            return
-
-        # Determine threshold value string/number
-        if sensor.kind == "switch":
-            th_val = sensor.healthy_state or "OK"
-            th_numeric = False
-            meas_val: str | None = display_state
-            meas_numeric = False
-        else:
-            numeric_limit = (
-                threshold.alarm_value
-                if (effective_severity == "alarm" and threshold and threshold.alarm_value is not None)
-                else (threshold.warning_value if threshold else None)
-            )
-            th_val = str(numeric_limit) if numeric_limit is not None else None  # type: ignore[assignment]
-            th_numeric = numeric_limit is not None
-            meas_val = str(value) if value is not None else None
-            meas_numeric = value is not None
-
-        new_alarm = AlarmModel(
-            alarm_id=f"alm-{uuid.uuid4().hex[:12]}",
-            alarm_number=meta["alarm_number"],
-            code=sensor.alarm_code,
-            description=meta["description"],
-            severity=effective_severity,
-            sensor_id=sensor.sensor_id,
-            measured_value=meas_val,
-            measured_is_numeric=meas_numeric,
-            threshold_value=th_val,
-            threshold_is_numeric=th_numeric,
-            unit=sensor.unit,
-            comparison=threshold.comparison if threshold else None,
-            triggered_at=ts_utc,
-            cleared_at=None,
-            condition_present=True,
-            acknowledged=False,
-            reset=False,
-            functions_affected_example=meta["functions_affected_example"],
-            threshold_is_example=threshold.is_example if threshold else True,
-            source=source,
-        )
-        session.add(new_alarm)
-        record_event(
-            session,
-            event_type="warning" if effective_severity == "warning" else "alarm",
-            message=f"{meta['description']} triggered ({display_state})",
-            source=source,
-            ref_id=new_alarm.alarm_id,
-            ts=ts_utc,
-        )
-    else:
+    if status not in {"warning", "alarm"}:
         # Condition cleared (or no_data does not trigger new fault, only clears pending timer)
         tracker.pending_severity = None
         tracker.pending_since = None
@@ -373,6 +329,131 @@ def evaluate_alarm_lifecycle(
                 ref_id=active_alarm.alarm_id,
                 ts=ts_utc,
             )
+        return
+
+    effective_severity = status
+    on_delay_s = float(threshold.on_delay_s or 0.0) if threshold else 0.0
+
+    if active_alarm is not None and active_alarm.condition_present:
+        if effective_severity != "alarm" or active_alarm.severity == "alarm":
+            previous_severity = active_alarm.severity
+            _update_alarm_reading(
+                active_alarm,
+                sensor,
+                threshold,
+                value,
+                display_state,
+                effective_severity,
+                source,
+            )
+            tracker.pending_severity = None
+            tracker.pending_since = None
+            tracker.last_evaluated_at = ts_utc
+            if previous_severity != effective_severity:
+                record_event(
+                    session,
+                    event_type="info",
+                    message=(
+                        f"{meta['description']} severity changed from "
+                        f"{previous_severity} to {effective_severity} ({display_state})"
+                    ),
+                    source=source,
+                    ref_id=active_alarm.alarm_id,
+                    ts=ts_utc,
+                )
+            return
+
+    if (
+        tracker.pending_since is None
+        or tracker.pending_severity != effective_severity
+    ):
+        tracker.pending_severity = effective_severity
+        tracker.pending_since = ts_utc
+        tracker.last_evaluated_at = ts_utc
+    else:
+        tracker.last_evaluated_at = ts_utc
+
+    elapsed = (ts_utc - (_ensure_utc(tracker.pending_since) or ts_utc)).total_seconds()
+    if elapsed < on_delay_s:
+        return
+
+    if active_alarm is not None:
+        previous_severity = active_alarm.severity
+        _update_alarm_reading(
+            active_alarm,
+            sensor,
+            threshold,
+            value,
+            display_state,
+            effective_severity,
+            source,
+        )
+        tracker.pending_severity = None
+        tracker.pending_since = None
+        tracker.last_evaluated_at = ts_utc
+        record_event(
+            session,
+            event_type="alarm",
+            message=(
+                f"{meta['description']} escalated from {previous_severity} "
+                f"to {effective_severity} ({display_state})"
+            ),
+            source=source,
+            ref_id=active_alarm.alarm_id,
+            ts=ts_utc,
+        )
+        return
+
+    if sensor.kind == "switch":
+        measured_value = display_state
+        measured_is_numeric = False
+        threshold_value = sensor.healthy_state or "OK"
+        threshold_is_numeric = False
+    else:
+        numeric_limit = (
+            threshold.alarm_value
+            if effective_severity == "alarm" and threshold
+            else (threshold.warning_value if threshold else None)
+        )
+        measured_value = str(value) if value is not None else None
+        measured_is_numeric = value is not None
+        threshold_value = str(numeric_limit) if numeric_limit is not None else None
+        threshold_is_numeric = numeric_limit is not None
+
+    new_alarm = AlarmModel(
+        alarm_id=f"alm-{uuid.uuid4().hex[:12]}",
+        alarm_number=meta["alarm_number"],
+        description=meta["description"],
+        code=sensor.alarm_code,
+        severity=effective_severity,
+        sensor_id=sensor.sensor_id,
+        measured_value=measured_value,
+        measured_is_numeric=measured_is_numeric,
+        threshold_value=threshold_value,
+        threshold_is_numeric=threshold_is_numeric,
+        unit=sensor.unit,
+        comparison=threshold.comparison if threshold else None,
+        triggered_at=ts_utc,
+        cleared_at=None,
+        condition_present=True,
+        acknowledged=False,
+        reset=False,
+        functions_affected_example=meta["functions_affected_example"],
+        threshold_is_example=threshold.is_example if threshold else True,
+        source=source,
+    )
+    session.add(new_alarm)
+    tracker.pending_severity = None
+    tracker.pending_since = None
+    tracker.last_evaluated_at = ts_utc
+    record_event(
+        session,
+        event_type="warning" if effective_severity == "warning" else "alarm",
+        message=f"{meta['description']} triggered ({display_state})",
+        source=source,
+        ref_id=new_alarm.alarm_id,
+        ts=ts_utc,
+    )
 
 
 def acknowledge_alarm_record(

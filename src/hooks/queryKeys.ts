@@ -15,6 +15,8 @@ export const queryKeys = {
     ["troubleshooting", alarmCode ?? "all"] as const,
   modelStatus: ["model", "status"] as const,
   metrics: ["metrics"] as const,
+  hydraulicModelStatus: ["hydraulic", "model", "status"] as const,
+  hydraulicMetrics: ["hydraulic", "metrics"] as const,
   datasets: ["datasets"] as const,
   simulatorStatus: ["simulator", "status"] as const,
 };

@@ -19,6 +19,7 @@ from app.routers.simulator import router as simulator_router
 from app.routers.thresholds import router as thresholds_router
 from app.routers.troubleshooting import router as troubleshooting_router
 from app.routers.ml import router as ml_router
+from app.routers.hydraulic import router as hydraulic_router
 from app.services.simulator import DemoSimulator
 
 
@@ -50,7 +51,8 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         version="1.0.0",
         description=(
             "Monitoring backend for CNC industrial sensor ingestion, rule-based "
-            "threshold alarms, and PyTorch vibration anomaly analytics."
+            "threshold alarms, Bosch vibration analytics, and separate UCI "
+            "hydraulic multi-output condition classification."
         ),
         lifespan=lifespan,
     )
@@ -64,7 +66,11 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=[
+            *settings.cors_origins,
+            "http://127.0.0.1:5174",
+            "http://localhost:5174",
+        ],
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
@@ -80,8 +86,8 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     app.include_router(troubleshooting_router, prefix=settings.api_prefix)
     app.include_router(datasets_router, prefix=settings.api_prefix)
     app.include_router(simulator_router, prefix=settings.api_prefix)
-    app.include_router(simulator_router, prefix=settings.api_prefix)
     app.include_router(ml_router, prefix=settings.api_prefix)
+    app.include_router(hydraulic_router, prefix=settings.api_prefix)
 
     return app
 

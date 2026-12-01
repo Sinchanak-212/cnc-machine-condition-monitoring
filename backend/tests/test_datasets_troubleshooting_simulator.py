@@ -5,10 +5,33 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import h5py
 import numpy as np
+from sqlalchemy import select
 
 from app.config import Settings
-from app.db.models import SensorReadingModel
+from app.db.models import SensorReadingModel, ThresholdModel
 from app.main import create_app
+
+
+def _simulator_app(tmp_path: Path, machine_id: str = "CNC-SIM-TEST"):
+    return create_app(
+        Settings(
+            machine_id=machine_id,
+            db_path=tmp_path / "sim_test.db",
+            datasets_dir=tmp_path / "datasets",
+            artifacts_dir=tmp_path / "artifacts",
+            enable_simulator=True,
+            stale_after_seconds=15,
+            cors_origins=["http://localhost:5173"],
+        )
+    )
+
+
+def _remove_simulator_delays(client: TestClient) -> None:
+    with client.app.state.session_factory() as session:
+        thresholds = session.execute(select(ThresholdModel)).scalars().all()
+        for threshold in thresholds:
+            threshold.on_delay_s = 0
+        session.commit()
 
 
 def test_h5_dataset_upload_and_isolation_from_live_sensors(client, tmp_path: Path) -> None:
@@ -92,18 +115,99 @@ def test_simulator_disabled_by_default(client) -> None:
     assert resp.json()["error"]["code"] == "SIMULATOR_DISABLED"
 
 
+def test_normal_simulator_stays_safe_and_changes_readings(tmp_path: Path) -> None:
+    with TestClient(_simulator_app(tmp_path, "CNC-SIM-NORMAL")) as sim_client:
+        status = sim_client.get("/api/v1/simulator/status").json()
+        assert status["active_scenario"] == "normal"
+
+        first = sim_client.get("/api/v1/sensors/current").json()
+        assert first["source"] == "simulated"
+        assert all(item["status"] == "normal" for item in first["items"])
+        assert sim_client.get("/api/v1/alarms/active").json()["total"] == 0
+
+        sim_client.app.state.simulator.step_once()
+        second = sim_client.get("/api/v1/sensors/current").json()
+        first_values = {item["sensor_id"]: item["value"] for item in first["items"]}
+        assert any(
+            item["value"] != first_values[item["sensor_id"]]
+            for item in second["items"]
+            if item["sensor_id"] in {
+                "air_pressure",
+                "hydraulic_oil_level",
+                "hydraulic_pressure",
+                "coolant_flow",
+                "spindle_temp",
+            }
+        )
+        machine = sim_client.get("/api/v1/machine/status").json()
+        assert machine["overall"] == "normal"
+        assert machine["data_source"] == "simulated"
+
+
+def test_warning_and_individual_fault_scenarios_are_scoped(tmp_path: Path) -> None:
+    with TestClient(_simulator_app(tmp_path, "CNC-SIM-SCOPED")) as sim_client:
+        _remove_simulator_delays(sim_client)
+        warning = sim_client.post(
+            "/api/v1/simulator/scenario",
+            json={"scenario": "warning_only"},
+        )
+        assert warning.status_code == 200
+        assert warning.json()["active_scenario"] == "warning_only"
+
+        active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        expected_warning_sensors = {
+            "air_pressure",
+            "hydraulic_oil_level",
+            "hydraulic_pressure",
+            "coolant_flow",
+            "spindle_temp",
+        }
+        assert {alarm["sensor_id"] for alarm in active} == expected_warning_sensors
+        assert all(alarm["severity"] == "warning" for alarm in active)
+        assert all(alarm["source"] == "simulated" for alarm in active)
+        assert sim_client.get("/api/v1/machine/status").json()["overall"] == "warning"
+
+        sim_client.post(
+            "/api/v1/simulator/scenario",
+            json={"scenario": "normal"},
+        )
+        assert sim_client.get("/api/v1/alarms/active").json()["total"] == 0
+        assert sim_client.get("/api/v1/machine/status").json()["overall"] == "normal"
+        history = sim_client.get(
+            "/api/v1/alarms/history?reset=false&page_size=100"
+        ).json()
+        assert history["total"] == len(expected_warning_sensors)
+        assert all(not alarm["condition_present"] for alarm in history["items"])
+
+        fault = sim_client.post(
+            "/api/v1/simulator/scenario",
+            json={"scenario": "door_open"},
+        )
+        assert fault.status_code == 200
+        active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(active) == 1
+        assert active[0]["sensor_id"] == "safety_door"
+        assert active[0]["severity"] == "alarm"
+        assert active[0]["source"] == "simulated"
+
+        alarm_id = active[0]["alarm_id"]
+        sim_client.post(
+            "/api/v1/simulator/scenario",
+            json={"scenario": "door_open"},
+        )
+        active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(active) == 1
+        assert active[0]["alarm_id"] == alarm_id
+
+        sim_client.post(
+            "/api/v1/simulator/scenario",
+            json={"scenario": "normal"},
+        )
+        assert sim_client.get("/api/v1/alarms/active").json()["total"] == 0
+
+
 def test_simulator_when_explicitly_enabled(tmp_path: Path) -> None:
-    sim_settings = Settings(
-        machine_id="CNC-SIM-TEST",
-        db_path=tmp_path / "sim_test.db",
-        datasets_dir=tmp_path / "datasets",
-        artifacts_dir=tmp_path / "artifacts",
-        enable_simulator=True,
-        stale_after_seconds=15,
-        cors_origins=["http://localhost:5173"],
-    )
-    app = create_app(sim_settings)
-    with TestClient(app) as sim_client:
+    with TestClient(_simulator_app(tmp_path)) as sim_client:
         health = sim_client.get("/api/v1/health").json()
         assert health["demo_mode"] is True
         assert health["simulator_running"] is True
@@ -112,7 +216,7 @@ def test_simulator_when_explicitly_enabled(tmp_path: Path) -> None:
         assert status.status_code == 200
         assert status.json()["active_scenario"] == "normal"
 
-        # Apply multi_fault twice (or step) and inspect simulated source
+        _remove_simulator_delays(sim_client)
         apply_resp = sim_client.post(
             "/api/v1/simulator/scenario",
             json={"scenario": "multi_fault"},
@@ -122,4 +226,40 @@ def test_simulator_when_explicitly_enabled(tmp_path: Path) -> None:
 
         current = sim_client.get("/api/v1/sensors/current").json()
         assert current["source"] == "simulated"
+        assert all(item["value"] is not None for item in current["items"])
+
+        machine = sim_client.get("/api/v1/machine/status").json()
+        assert machine["data_source"] == "simulated"
+        assert "synthetic simulated values" in machine["note"]
+
+        history = sim_client.get(
+            "/api/v1/sensors/air_pressure/history"
+        ).json()
+        assert history["source"] == "simulated"
+        assert history["points"]
+
+        events = sim_client.get("/api/v1/events?limit=10").json()["items"]
+        assert any(
+            event["source"] == "simulated"
+            and "multi_fault" in event["message"]
+            for event in events
+        )
+
+        alarms = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(alarms) == 9
+        assert len({alarm["code"] for alarm in alarms}) == 9
+        assert all(alarm["source"] == "simulated" for alarm in alarms)
+        oil_alarm = next(
+            alarm for alarm in alarms if alarm["sensor_id"] == "hydraulic_oil_level"
+        )
+        assert oil_alarm["severity"] == "alarm"
+
+        alarm_ids = {alarm["code"]: alarm["alarm_id"] for alarm in alarms}
+        sim_client.post(
+            "/api/v1/simulator/scenario",
+            json={"scenario": "multi_fault"},
+        )
+        repeated = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(repeated) == 9
+        assert {alarm["code"]: alarm["alarm_id"] for alarm in repeated} == alarm_ids
 

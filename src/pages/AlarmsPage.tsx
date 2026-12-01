@@ -14,7 +14,7 @@ import {
   ResetAlarmDialog,
 } from "@/components/alarms/AlarmActionDialogs";
 import { AlarmStateChip } from "@/components/alarms/AlarmStateChip";
-import { MockRibbon } from "@/components/common/DataSourceBadge";
+import { DataSourceBadge } from "@/components/common/DataSourceBadge";
 import { EmptyState, ErrorState, PanelSkeleton } from "@/components/common/States";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import {
@@ -180,7 +180,7 @@ export function AlarmsPage() {
         ) : (activeAlarmsQuery.data?.items ?? []).length === 0 ? (
           <EmptyState
             title="No active alarms"
-            description="Active and awaiting-reset alarms will appear here."
+            description="No alarm conditions are currently present. Cleared records awaiting acknowledgement or reset remain in History."
           />
         ) : (
           <div className="space-y-3">
@@ -196,7 +196,7 @@ export function AlarmsPage() {
                 <CardContent className="flex flex-col justify-between gap-4 p-4 lg:flex-row lg:items-center">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <MockRibbon />
+                      <DataSourceBadge source={alarm.source} />
                       <span className="font-mono text-xs font-bold text-foreground">
                         {alarm.alarm_number}
                       </span>
@@ -442,6 +442,7 @@ export function AlarmsPage() {
                         <th className="py-2 pr-3">Reading</th>
                         <th className="py-2 pr-3">Threshold</th>
                         <th className="py-2 pr-3">Severity</th>
+                        <th className="py-2 pr-3">Condition</th>
                         <th className="py-2 pr-3">Acknowledged</th>
                         <th className="py-2 pr-3">Reset</th>
                         <th className="py-2">Source</th>
@@ -470,6 +471,9 @@ export function AlarmsPage() {
                             <StatusBadge
                               status={row.severity === "alarm" ? "alarm" : "warning"}
                             />
+                          </td>
+                          <td className="py-2.5 pr-3 text-muted-foreground">
+                            {row.condition_present ? "Present" : "Cleared"}
                           </td>
                           <td className="py-2.5 pr-3 text-muted-foreground">
                             {row.acknowledged
@@ -609,6 +613,28 @@ export function AlarmsPage() {
                 <dd className="font-mono">{drawerAlarm.source}</dd>
               </div>
             </dl>
+            {!drawerAlarm.reset && (
+              <div className="flex justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="info"
+                  disabled={!drawerAlarm.can_acknowledge}
+                  onClick={() => setAckTarget(drawerAlarm)}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Acknowledge
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!drawerAlarm.can_reset}
+                  onClick={() => setResetTarget(drawerAlarm)}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </Drawer>
@@ -616,12 +642,18 @@ export function AlarmsPage() {
       <AcknowledgeAlarmDialog
         alarm={ackTarget}
         open={Boolean(ackTarget)}
-        onClose={() => setAckTarget(null)}
+        onClose={() => {
+          setAckTarget(null);
+          setDrawerAlarm(null);
+        }}
       />
       <ResetAlarmDialog
         alarm={resetTarget}
         open={Boolean(resetTarget)}
-        onClose={() => setResetTarget(null)}
+        onClose={() => {
+          setResetTarget(null);
+          setDrawerAlarm(null);
+        }}
       />
     </div>
   );

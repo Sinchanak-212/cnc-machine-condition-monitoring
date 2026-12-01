@@ -11,6 +11,7 @@ from app.services.ingestion import SensorReadingIn, ingest_sensor_batch
 
 AVAILABLE_SCENARIOS = [
     "normal",
+    "warning_only",
     "low_air_pressure",
     "low_hydraulic_oil",
     "low_hydraulic_pressure",
@@ -38,6 +39,7 @@ class DemoSimulator:
         self._tick += 1
         noise = lambda amp, phase: amp * math.sin(self._tick * 0.6 + phase)
         sc = self.active_scenario
+        warning_only = sc == "warning_only"
 
         air_fault = sc in {"low_air_pressure", "multi_fault"}
         oil_fault = sc in {"low_hydraulic_oil", "multi_fault"}
@@ -52,17 +54,29 @@ class DemoSimulator:
         return [
             SensorReadingIn(
                 sensor_id="air_pressure",
-                value=round((3.8 if air_fault else 6.4) + noise(0.06, 0.1), 2),
+                value=round(
+                    (5.0 if warning_only else (3.8 if air_fault else 6.4))
+                    + noise(0.06, 0.1),
+                    2,
+                ),
                 timestamp=now,
             ),
             SensorReadingIn(
                 sensor_id="hydraulic_oil_level",
-                value=round((18.0 if oil_fault else 76.0) + noise(0.3, 0.4), 1),
+                value=round(
+                    (30.0 if warning_only else (18.0 if oil_fault else 76.0))
+                    + noise(0.3, 0.4),
+                    1,
+                ),
                 timestamp=now,
             ),
             SensorReadingIn(
                 sensor_id="hydraulic_pressure",
-                value=round((31.0 if hyd_fault else 64.5) + noise(0.5, 0.8), 1),
+                value=round(
+                    (44.0 if warning_only else (31.0 if hyd_fault else 64.5))
+                    + noise(0.5, 0.8),
+                    1,
+                ),
                 timestamp=now,
             ),
             SensorReadingIn(
@@ -72,12 +86,20 @@ class DemoSimulator:
             ),
             SensorReadingIn(
                 sensor_id="coolant_flow",
-                value=round((3.4 if coolant_fault else 18.2) + noise(0.25, 1.2), 2),
+                value=round(
+                    (8.0 if warning_only else (3.4 if coolant_fault else 18.2))
+                    + noise(0.25, 1.2),
+                    2,
+                ),
                 timestamp=now,
             ),
             SensorReadingIn(
                 sensor_id="spindle_temp",
-                value=round((76.5 if spindle_fault else 42.3) + noise(0.35, 1.7), 1),
+                value=round(
+                    (65.0 if warning_only else (76.5 if spindle_fault else 42.3))
+                    + noise(0.35, 1.7),
+                    1,
+                ),
                 timestamp=now,
             ),
             SensorReadingIn(

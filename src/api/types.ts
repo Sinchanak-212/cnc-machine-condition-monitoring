@@ -13,6 +13,9 @@ import {
   EventItemSchema,
   EventsResponseSchema,
   HealthResponseSchema,
+  HydraulicInferenceResponseSchema,
+  HydraulicMetricsResponseSchema,
+  HydraulicModelStatusResponseSchema,
   InferenceRunResponseSchema,
   MachineStatusResponseSchema,
   MetricsAvailableSchema,
@@ -63,6 +66,15 @@ export type ModelStatusResponse = z.infer<typeof ModelStatusResponseSchema>;
 export type InferenceRunResponse = z.infer<typeof InferenceRunResponseSchema>;
 export type MetricsAvailable = z.infer<typeof MetricsAvailableSchema>;
 export type MetricsResponse = z.infer<typeof MetricsResponseSchema>;
+export type HydraulicModelStatusResponse = z.infer<
+  typeof HydraulicModelStatusResponseSchema
+>;
+export type HydraulicMetricsResponse = z.infer<
+  typeof HydraulicMetricsResponseSchema
+>;
+export type HydraulicInferenceResponse = z.infer<
+  typeof HydraulicInferenceResponseSchema
+>;
 export type SimulatorStatusResponse = z.infer<typeof SimulatorStatusResponseSchema>;
 
 export interface ThresholdUpdatePayload {
@@ -95,6 +107,11 @@ export interface InferenceRunPayload {
     dataset_id: string;
     window_start_index: number;
   };
+}
+
+export interface HydraulicInferencePayload {
+  cycle_index?: number;
+  features?: number[];
 }
 
 export interface CncMonitorApi {
@@ -135,6 +152,11 @@ export interface CncMonitorApi {
   getModelStatus(signal?: AbortSignal): Promise<ModelStatusResponse>;
   runInference(payload: InferenceRunPayload): Promise<InferenceRunResponse>;
   getMetrics(signal?: AbortSignal): Promise<MetricsResponse>;
+  getHydraulicModelStatus(signal?: AbortSignal): Promise<HydraulicModelStatusResponse>;
+  getHydraulicMetrics(signal?: AbortSignal): Promise<HydraulicMetricsResponse>;
+  runHydraulicInference(
+    payload?: HydraulicInferencePayload
+  ): Promise<HydraulicInferenceResponse>;
   getSimulatorStatus(signal?: AbortSignal): Promise<SimulatorStatusResponse>;
   applySimulatorScenario(scenario: string): Promise<SimulatorStatusResponse>;
 }

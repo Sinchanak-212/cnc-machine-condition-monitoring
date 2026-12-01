@@ -7,6 +7,9 @@ import {
   DatasetUploadResponseSchema,
   EventsResponseSchema,
   HealthResponseSchema,
+  HydraulicInferenceResponseSchema,
+  HydraulicMetricsResponseSchema,
+  HydraulicModelStatusResponseSchema,
   InferenceRunResponseSchema,
   MachineStatusResponseSchema,
   MetricsResponseSchema,
@@ -153,6 +156,30 @@ export const realApi: CncMonitorApi = {
 
   getMetrics(signal) {
     return requestJson("/metrics", MetricsResponseSchema, { signal });
+  },
+
+  getHydraulicModelStatus(signal) {
+    return requestJson(
+      "/hydraulic/model/status",
+      HydraulicModelStatusResponseSchema,
+      { signal }
+    );
+  },
+
+  getHydraulicMetrics(signal) {
+    return requestJson(
+      "/hydraulic/metrics",
+      HydraulicMetricsResponseSchema,
+      { signal }
+    );
+  },
+
+  runHydraulicInference(payload = {}) {
+    return requestJson(
+      "/hydraulic/inference",
+      HydraulicInferenceResponseSchema,
+      { method: "POST", body: payload }
+    );
   },
 
   getSimulatorStatus(signal) {

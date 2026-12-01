@@ -14,7 +14,7 @@ import { Link } from "react-router-dom";
 import type { Alarm, EventItem } from "@/api/types";
 import { AcknowledgeAlarmDialog } from "@/components/alarms/AlarmActionDialogs";
 import { AlarmStateChip } from "@/components/alarms/AlarmStateChip";
-import { MockRibbon } from "@/components/common/DataSourceBadge";
+import { DataSourceBadge } from "@/components/common/DataSourceBadge";
 import { EmptyState, ErrorState, PanelSkeleton } from "@/components/common/States";
 import { StatusBadge, StatusLed } from "@/components/common/StatusBadge";
 import {
@@ -286,7 +286,7 @@ export function OverviewPage() {
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <MockRibbon />
+                        <DataSourceBadge source={alarm.source} />
                         <span className="font-mono text-xs font-bold text-foreground">
                           {alarm.alarm_number}
                         </span>

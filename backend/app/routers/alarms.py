@@ -48,7 +48,10 @@ def _parse_filter_date(val: str | None, end_of_day: bool = False) -> datetime | 
 def get_active_alarms(db: Session = Depends(get_db_session)) -> ActiveAlarmsResponse:
     rows = db.execute(
         select(AlarmModel)
-        .where(AlarmModel.reset.is_(False))
+        .where(
+            AlarmModel.reset.is_(False),
+            AlarmModel.condition_present.is_(True),
+        )
         .order_by(desc(AlarmModel.triggered_at))
     ).scalars().all()
     items = [alarm_model_to_out(r) for r in rows]

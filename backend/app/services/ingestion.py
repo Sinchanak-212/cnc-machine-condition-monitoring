@@ -143,7 +143,10 @@ def ingest_sensor_batch(
     active_alarms = {
         a.sensor_id: a
         for a in session.execute(
-            select(AlarmModel).where(AlarmModel.reset.is_(False))
+            select(AlarmModel).where(
+                AlarmModel.reset.is_(False),
+                AlarmModel.condition_present.is_(True),
+            )
         ).scalars().all()
     }
 
