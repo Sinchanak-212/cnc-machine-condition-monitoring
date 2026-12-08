@@ -1,0 +1,5 @@
+true_value,predicted_73,predicted_80,predicted_90,predicted_100
+73,70,0,0,0
+80,0,35,35,0
+90,0,0,73,0
+100,0,0,0,116

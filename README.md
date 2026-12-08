@@ -88,6 +88,25 @@ model predicts cooler condition, valve condition, internal pump leakage, and
 accumulator pressure. The UCI stability flag is retained as metadata and is not
 a prediction target.
 
+### Phase 9 gradient-boosting experiment
+
+The experiment-only gradient evaluator accepts explicit data and output paths:
+
+```powershell
+Set-Location 'C:\Users\DELL\cnc-machine-condition-monitoring\backend'
+python -m ml.evaluate_hydraulic_gradient_boosting `
+  --processed-path '\\wsl.localhost\Ubuntu-24.04\home\dell\hydraulic-transfer\uci_hydraulic_features.npz' `
+  --profile-path '\\wsl.localhost\Ubuntu-24.04\home\dell\hydraulic-transfer\profile.txt' `
+  --baseline-report '\\wsl.localhost\Ubuntu-24.04\home\dell\hydraulic-transfer\chronological_report.json' `
+  --output-root 'C:\Users\DELL\cnc-machine-condition-monitoring\experiments\gradient_boosting' `
+  --preflight-only
+```
+
+Remove `--preflight-only` only for an approved test-set evaluation. The candidate
+uses independent `HistGradientBoostingClassifier` models, training-only scaling,
+validation-only model selection, and timestamped experiment output. It does not
+update production hydraulic checkpoints or backend model selection.
+
 The default dataset, processed-feature, and model artifact paths are on D::
 
 ```text

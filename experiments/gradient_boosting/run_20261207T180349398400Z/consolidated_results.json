@@ -1,0 +1,1879 @@
+{
+  "experiment": "uci_hydraulic_gradient_boosting_comparison",
+  "created_at_utc": "2026-12-07T18:17:50.404539+00:00",
+  "run_directory": "C:\\Users\\DELL\\cnc-machine-condition-monitoring\\experiments\\gradient_boosting\\run_20261207T180349398400Z",
+  "baseline_report_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\chronological_report.json",
+  "inputs": {
+    "strategy": "chronological_70_15_15_with_purged_boundaries",
+    "n_cycles": 2205,
+    "boundaries": {
+      "first_raw_cycle": 1544,
+      "second_raw_cycle": 1874
+    },
+    "purge_cycles_each_side": 2,
+    "cycle_ranges_and_counts": {
+      "train": {
+        "start": 0,
+        "end": 1541,
+        "sample_count": 1542
+      },
+      "validation": {
+        "start": 1546,
+        "end": 1871,
+        "sample_count": 326
+      },
+      "test": {
+        "start": 1876,
+        "end": 2204,
+        "sample_count": 329
+      },
+      "excluded": {
+        "start": 1542,
+        "end": 1875,
+        "sample_count": 8
+      }
+    },
+    "class_support": {
+      "train": {
+        "cooler_condition": {
+          "3": 732,
+          "20": 732,
+          "100": 78
+        },
+        "valve_condition": {
+          "73": 240,
+          "80": 240,
+          "90": 240,
+          "100": 822
+        },
+        "internal_pump_leakage": {
+          "0": 886,
+          "1": 328,
+          "2": 328
+        },
+        "accumulator_pressure": {
+          "90": 544,
+          "100": 266,
+          "115": 266,
+          "130": 466
+        }
+      },
+      "validation": {
+        "cooler_condition": {
+          "3": 0,
+          "20": 0,
+          "100": 326
+        },
+        "valve_condition": {
+          "73": 50,
+          "80": 50,
+          "90": 43,
+          "100": 183
+        },
+        "internal_pump_leakage": {
+          "0": 179,
+          "1": 65,
+          "2": 82
+        },
+        "accumulator_pressure": {
+          "90": 118,
+          "100": 0,
+          "115": 75,
+          "130": 133
+        }
+      },
+      "test": {
+        "cooler_condition": {
+          "3": 0,
+          "20": 0,
+          "100": 329
+        },
+        "valve_condition": {
+          "73": 70,
+          "80": 70,
+          "90": 73,
+          "100": 116
+        },
+        "internal_pump_leakage": {
+          "0": 152,
+          "1": 95,
+          "2": 82
+        },
+        "accumulator_pressure": {
+          "90": 142,
+          "100": 133,
+          "115": 54,
+          "130": 0
+        }
+      }
+    },
+    "source_profile_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\profile.txt",
+    "source_profile_sha256": "867987ca884b2f0fd607ad3918329eba887d095af2befa21122cea518eaa584a",
+    "processed_features_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\uci_hydraulic_features.npz",
+    "processed_archive_sha256": "b9b10b12f0a7203b406ce32c655ce38ea87615c2442aaabf71a9e7341a34257d",
+    "feature_count": 136,
+    "feature_names": [
+      "PS1_mean",
+      "PS1_std",
+      "PS1_min",
+      "PS1_max",
+      "PS1_median",
+      "PS1_rms",
+      "PS1_ptp",
+      "PS1_skew",
+      "PS2_mean",
+      "PS2_std",
+      "PS2_min",
+      "PS2_max",
+      "PS2_median",
+      "PS2_rms",
+      "PS2_ptp",
+      "PS2_skew",
+      "PS3_mean",
+      "PS3_std",
+      "PS3_min",
+      "PS3_max",
+      "PS3_median",
+      "PS3_rms",
+      "PS3_ptp",
+      "PS3_skew",
+      "PS4_mean",
+      "PS4_std",
+      "PS4_min",
+      "PS4_max",
+      "PS4_median",
+      "PS4_rms",
+      "PS4_ptp",
+      "PS4_skew",
+      "PS5_mean",
+      "PS5_std",
+      "PS5_min",
+      "PS5_max",
+      "PS5_median",
+      "PS5_rms",
+      "PS5_ptp",
+      "PS5_skew",
+      "PS6_mean",
+      "PS6_std",
+      "PS6_min",
+      "PS6_max",
+      "PS6_median",
+      "PS6_rms",
+      "PS6_ptp",
+      "PS6_skew",
+      "EPS1_mean",
+      "EPS1_std",
+      "EPS1_min",
+      "EPS1_max",
+      "EPS1_median",
+      "EPS1_rms",
+      "EPS1_ptp",
+      "EPS1_skew",
+      "FS1_mean",
+      "FS1_std",
+      "FS1_min",
+      "FS1_max",
+      "FS1_median",
+      "FS1_rms",
+      "FS1_ptp",
+      "FS1_skew",
+      "FS2_mean",
+      "FS2_std",
+      "FS2_min",
+      "FS2_max",
+      "FS2_median",
+      "FS2_rms",
+      "FS2_ptp",
+      "FS2_skew",
+      "TS1_mean",
+      "TS1_std",
+      "TS1_min",
+      "TS1_max",
+      "TS1_median",
+      "TS1_rms",
+      "TS1_ptp",
+      "TS1_skew",
+      "TS2_mean",
+      "TS2_std",
+      "TS2_min",
+      "TS2_max",
+      "TS2_median",
+      "TS2_rms",
+      "TS2_ptp",
+      "TS2_skew",
+      "TS3_mean",
+      "TS3_std",
+      "TS3_min",
+      "TS3_max",
+      "TS3_median",
+      "TS3_rms",
+      "TS3_ptp",
+      "TS3_skew",
+      "TS4_mean",
+      "TS4_std",
+      "TS4_min",
+      "TS4_max",
+      "TS4_median",
+      "TS4_rms",
+      "TS4_ptp",
+      "TS4_skew",
+      "VS1_mean",
+      "VS1_std",
+      "VS1_min",
+      "VS1_max",
+      "VS1_median",
+      "VS1_rms",
+      "VS1_ptp",
+      "VS1_skew",
+      "CE_mean",
+      "CE_std",
+      "CE_min",
+      "CE_max",
+      "CE_median",
+      "CE_rms",
+      "CE_ptp",
+      "CE_skew",
+      "CP_mean",
+      "CP_std",
+      "CP_min",
+      "CP_max",
+      "CP_median",
+      "CP_rms",
+      "CP_ptp",
+      "CP_skew",
+      "SE_mean",
+      "SE_std",
+      "SE_min",
+      "SE_max",
+      "SE_median",
+      "SE_rms",
+      "SE_ptp",
+      "SE_skew"
+    ]
+  },
+  "candidate": {
+    "implementation": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "model_scope": "one independent classifier per hydraulic target",
+    "selection": "fixed validation grid; test evaluated once",
+    "preprocessing": "StandardScaler fit on train only"
+  },
+  "results": {
+    "cooler_condition": {
+      "selected_parameters": {
+        "grid_name": "lr0.03_leaves31_l21",
+        "learning_rate": 0.03,
+        "max_leaf_nodes": 31,
+        "l2_regularization": 1.0,
+        "validation_macro_f1_fixed_taxonomy": 0.333333
+      },
+      "training": {
+        "seed": 42,
+        "device": "cpu",
+        "scaler_fit_on": "training features only",
+        "class_weight": "balanced",
+        "class_weight_source": "training labels only",
+        "selection_partition": "validation",
+        "test_set_used_for_selection": false,
+        "train_class_support": {
+          "3": 732,
+          "20": 732,
+          "100": 78
+        }
+      },
+      "metrics": {
+        "n_test_samples": 329,
+        "accuracy": 1.0,
+        "macro_f1_supported_test_classes": 1.0,
+        "balanced_accuracy": 1.0,
+        "macro_f1_fixed_taxonomy_zero_division_0": 0.333333,
+        "macro_f1": null,
+        "full_taxonomy_macro_f1_status": "unavailable_test_classes_absent",
+        "absent_test_classes": [
+          3,
+          20
+        ],
+        "never_predicted_classes": [
+          3,
+          20
+        ],
+        "per_class": [
+          {
+            "value": 3,
+            "label": "Near total failure (3% efficiency)",
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "support": 0,
+            "predicted_support": 0,
+            "recall_status": "unsupported_no_true_examples",
+            "precision_status": "undefined_no_predictions"
+          },
+          {
+            "value": 20,
+            "label": "Reduced efficiency (20%)",
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "support": 0,
+            "predicted_support": 0,
+            "recall_status": "unsupported_no_true_examples",
+            "precision_status": "undefined_no_predictions"
+          },
+          {
+            "value": 100,
+            "label": "Full efficiency (100%)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 329,
+            "predicted_support": 329,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          }
+        ],
+        "true_class_distribution": {
+          "3": 0,
+          "20": 0,
+          "100": 329
+        },
+        "predicted_class_distribution": {
+          "3": 0,
+          "20": 0,
+          "100": 329
+        },
+        "confusion_matrix": {
+          "numeric_labels": [
+            3,
+            20,
+            100
+          ],
+          "labels": [
+            "Near total failure (3% efficiency)",
+            "Reduced efficiency (20%)",
+            "Full efficiency (100%)"
+          ],
+          "matrix": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              329
+            ]
+          ]
+        }
+      }
+    },
+    "valve_condition": {
+      "selected_parameters": {
+        "grid_name": "lr0.03_leaves31_l21",
+        "learning_rate": 0.03,
+        "max_leaf_nodes": 31,
+        "l2_regularization": 1.0,
+        "validation_macro_f1_fixed_taxonomy": 0.736934
+      },
+      "training": {
+        "seed": 42,
+        "device": "cpu",
+        "scaler_fit_on": "training features only",
+        "class_weight": "balanced",
+        "class_weight_source": "training labels only",
+        "selection_partition": "validation",
+        "test_set_used_for_selection": false,
+        "train_class_support": {
+          "73": 240,
+          "80": 240,
+          "90": 240,
+          "100": 822
+        }
+      },
+      "metrics": {
+        "n_test_samples": 329,
+        "accuracy": 0.893617,
+        "macro_f1_supported_test_classes": 0.868324,
+        "balanced_accuracy": 0.875,
+        "macro_f1_fixed_taxonomy_zero_division_0": 0.868324,
+        "macro_f1": 0.868324,
+        "full_taxonomy_macro_f1_status": "defined",
+        "absent_test_classes": [],
+        "never_predicted_classes": [],
+        "per_class": [
+          {
+            "value": 73,
+            "label": "Near total failure (73%)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 70,
+            "predicted_support": 70,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          },
+          {
+            "value": 80,
+            "label": "Severe lag (80%)",
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.666667,
+            "support": 70,
+            "predicted_support": 35,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          },
+          {
+            "value": 90,
+            "label": "Small lag (90%)",
+            "precision": 0.675926,
+            "recall": 1.0,
+            "f1": 0.80663,
+            "support": 73,
+            "predicted_support": 108,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          },
+          {
+            "value": 100,
+            "label": "Optimal switching (100%)",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 116,
+            "predicted_support": 116,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          }
+        ],
+        "true_class_distribution": {
+          "73": 70,
+          "80": 70,
+          "90": 73,
+          "100": 116
+        },
+        "predicted_class_distribution": {
+          "73": 70,
+          "80": 35,
+          "90": 108,
+          "100": 116
+        },
+        "confusion_matrix": {
+          "numeric_labels": [
+            73,
+            80,
+            90,
+            100
+          ],
+          "labels": [
+            "Near total failure (73%)",
+            "Severe lag (80%)",
+            "Small lag (90%)",
+            "Optimal switching (100%)"
+          ],
+          "matrix": [
+            [
+              70,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              35,
+              35,
+              0
+            ],
+            [
+              0,
+              0,
+              73,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              116
+            ]
+          ]
+        }
+      }
+    },
+    "internal_pump_leakage": {
+      "selected_parameters": {
+        "grid_name": "lr0.03_leaves31_l21",
+        "learning_rate": 0.03,
+        "max_leaf_nodes": 31,
+        "l2_regularization": 1.0,
+        "validation_macro_f1_fixed_taxonomy": 0.67229
+      },
+      "training": {
+        "seed": 42,
+        "device": "cpu",
+        "scaler_fit_on": "training features only",
+        "class_weight": "balanced",
+        "class_weight_source": "training labels only",
+        "selection_partition": "validation",
+        "test_set_used_for_selection": false,
+        "train_class_support": {
+          "0": 886,
+          "1": 328,
+          "2": 328
+        }
+      },
+      "metrics": {
+        "n_test_samples": 329,
+        "accuracy": 0.796353,
+        "macro_f1_supported_test_classes": 0.721747,
+        "balanced_accuracy": 0.764912,
+        "macro_f1_fixed_taxonomy_zero_division_0": 0.721747,
+        "macro_f1": 0.721747,
+        "full_taxonomy_macro_f1_status": "defined",
+        "absent_test_classes": [],
+        "never_predicted_classes": [],
+        "per_class": [
+          {
+            "value": 0,
+            "label": "No leakage",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 152,
+            "predicted_support": 152,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          },
+          {
+            "value": 1,
+            "label": "Weak leakage",
+            "precision": 1.0,
+            "recall": 0.294737,
+            "f1": 0.455285,
+            "support": 95,
+            "predicted_support": 28,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          },
+          {
+            "value": 2,
+            "label": "Severe leakage",
+            "precision": 0.550336,
+            "recall": 1.0,
+            "f1": 0.709957,
+            "support": 82,
+            "predicted_support": 149,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          }
+        ],
+        "true_class_distribution": {
+          "0": 152,
+          "1": 95,
+          "2": 82
+        },
+        "predicted_class_distribution": {
+          "0": 152,
+          "1": 28,
+          "2": 149
+        },
+        "confusion_matrix": {
+          "numeric_labels": [
+            0,
+            1,
+            2
+          ],
+          "labels": [
+            "No leakage",
+            "Weak leakage",
+            "Severe leakage"
+          ],
+          "matrix": [
+            [
+              152,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              67
+            ],
+            [
+              0,
+              0,
+              82
+            ]
+          ]
+        }
+      }
+    },
+    "accumulator_pressure": {
+      "selected_parameters": {
+        "grid_name": "lr0.03_leaves31_l21",
+        "learning_rate": 0.03,
+        "max_leaf_nodes": 31,
+        "l2_regularization": 1.0,
+        "validation_macro_f1_fixed_taxonomy": 0.132883
+      },
+      "training": {
+        "seed": 42,
+        "device": "cpu",
+        "scaler_fit_on": "training features only",
+        "class_weight": "balanced",
+        "class_weight_source": "training labels only",
+        "selection_partition": "validation",
+        "test_set_used_for_selection": false,
+        "train_class_support": {
+          "90": 544,
+          "100": 266,
+          "115": 266,
+          "130": 466
+        }
+      },
+      "metrics": {
+        "n_test_samples": 329,
+        "accuracy": 0.431611,
+        "macro_f1_supported_test_classes": 0.200991,
+        "balanced_accuracy": 0.333333,
+        "macro_f1_fixed_taxonomy_zero_division_0": 0.150743,
+        "macro_f1": null,
+        "full_taxonomy_macro_f1_status": "unavailable_test_classes_absent",
+        "absent_test_classes": [
+          130
+        ],
+        "never_predicted_classes": [
+          100,
+          115,
+          130
+        ],
+        "per_class": [
+          {
+            "value": 90,
+            "label": "Near total failure (90 bar)",
+            "precision": 0.431611,
+            "recall": 1.0,
+            "f1": 0.602972,
+            "support": 142,
+            "predicted_support": 329,
+            "recall_status": "defined",
+            "precision_status": "defined"
+          },
+          {
+            "value": 100,
+            "label": "Severely reduced pressure (100 bar)",
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 133,
+            "predicted_support": 0,
+            "recall_status": "defined",
+            "precision_status": "undefined_no_predictions"
+          },
+          {
+            "value": 115,
+            "label": "Slightly reduced pressure (115 bar)",
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 54,
+            "predicted_support": 0,
+            "recall_status": "defined",
+            "precision_status": "undefined_no_predictions"
+          },
+          {
+            "value": 130,
+            "label": "Optimal pressure (130 bar)",
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "support": 0,
+            "predicted_support": 0,
+            "recall_status": "unsupported_no_true_examples",
+            "precision_status": "undefined_no_predictions"
+          }
+        ],
+        "true_class_distribution": {
+          "90": 142,
+          "100": 133,
+          "115": 54,
+          "130": 0
+        },
+        "predicted_class_distribution": {
+          "90": 329,
+          "100": 0,
+          "115": 0,
+          "130": 0
+        },
+        "confusion_matrix": {
+          "numeric_labels": [
+            90,
+            100,
+            115,
+            130
+          ],
+          "labels": [
+            "Near total failure (90 bar)",
+            "Severely reduced pressure (100 bar)",
+            "Slightly reduced pressure (115 bar)",
+            "Optimal pressure (130 bar)"
+          ],
+          "matrix": [
+            [
+              142,
+              0,
+              0,
+              0
+            ],
+            [
+              133,
+              0,
+              0,
+              0
+            ],
+            [
+              54,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "comparison": {
+    "cooler_condition": {
+      "candidate_accuracy": 1.0,
+      "baseline_accuracy": 1.0,
+      "accuracy_delta_candidate_minus_baseline": 0.0,
+      "candidate_supported_macro_f1": 1.0,
+      "baseline_supported_macro_f1": 1.0,
+      "supported_macro_f1_delta_candidate_minus_baseline": 0.0,
+      "candidate_balanced_accuracy": 1.0,
+      "baseline_balanced_accuracy": 1.0,
+      "balanced_accuracy_delta_candidate_minus_baseline": 0.0,
+      "candidate_absent_test_classes": [
+        3,
+        20
+      ],
+      "baseline_absent_test_classes": [
+        3,
+        20
+      ]
+    },
+    "valve_condition": {
+      "candidate_accuracy": 0.893617,
+      "baseline_accuracy": 0.221884,
+      "accuracy_delta_candidate_minus_baseline": 0.671733,
+      "candidate_supported_macro_f1": 0.868324,
+      "baseline_supported_macro_f1": 0.090796,
+      "supported_macro_f1_delta_candidate_minus_baseline": 0.777528,
+      "candidate_balanced_accuracy": 0.875,
+      "baseline_balanced_accuracy": 0.25,
+      "balanced_accuracy_delta_candidate_minus_baseline": 0.625,
+      "candidate_absent_test_classes": [],
+      "baseline_absent_test_classes": []
+    },
+    "internal_pump_leakage": {
+      "candidate_accuracy": 0.796353,
+      "baseline_accuracy": 0.462006,
+      "accuracy_delta_candidate_minus_baseline": 0.334347,
+      "candidate_supported_macro_f1": 0.721747,
+      "baseline_supported_macro_f1": 0.210672,
+      "supported_macro_f1_delta_candidate_minus_baseline": 0.511075,
+      "candidate_balanced_accuracy": 0.764912,
+      "baseline_balanced_accuracy": 0.333333,
+      "balanced_accuracy_delta_candidate_minus_baseline": 0.431579,
+      "candidate_absent_test_classes": [],
+      "baseline_absent_test_classes": []
+    },
+    "accumulator_pressure": {
+      "candidate_accuracy": 0.431611,
+      "baseline_accuracy": 0.0,
+      "accuracy_delta_candidate_minus_baseline": 0.431611,
+      "candidate_supported_macro_f1": 0.200991,
+      "baseline_supported_macro_f1": 0.0,
+      "supported_macro_f1_delta_candidate_minus_baseline": 0.200991,
+      "candidate_balanced_accuracy": 0.333333,
+      "baseline_balanced_accuracy": 0.0,
+      "balanced_accuracy_delta_candidate_minus_baseline": 0.333333,
+      "candidate_absent_test_classes": [
+        130
+      ],
+      "baseline_absent_test_classes": [
+        130
+      ]
+    }
+  },
+  "shared_model_baseline_metrics": {
+    "cooler_condition": {
+      "accuracy": 1.0,
+      "macro_f1_supported_test_classes": 1.0,
+      "balanced_accuracy": 1.0,
+      "macro_f1_fixed_taxonomy_zero_division_0": 0.333333,
+      "absent_test_classes": [
+        3,
+        20
+      ],
+      "confusion_matrix": {
+        "labels": [
+          "Near total failure (3% efficiency)",
+          "Reduced efficiency (20%)",
+          "Full efficiency (100%)"
+        ],
+        "numeric_labels": [
+          3,
+          20,
+          100
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            329
+          ]
+        ]
+      },
+      "per_class": [
+        {
+          "value": 3,
+          "label": "Near total failure (3% efficiency)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        {
+          "value": 20,
+          "label": "Reduced efficiency (20%)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        {
+          "value": 100,
+          "label": "Full efficiency (100%)",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 329
+        }
+      ]
+    },
+    "valve_condition": {
+      "accuracy": 0.221884,
+      "macro_f1_supported_test_classes": 0.090796,
+      "balanced_accuracy": 0.25,
+      "macro_f1_fixed_taxonomy_zero_division_0": 0.090796,
+      "absent_test_classes": [],
+      "confusion_matrix": {
+        "labels": [
+          "Near total failure (73%)",
+          "Severe lag (80%)",
+          "Small lag (90%)",
+          "Optimal switching (100%)"
+        ],
+        "numeric_labels": [
+          73,
+          80,
+          90,
+          100
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            70,
+            0
+          ],
+          [
+            0,
+            0,
+            70,
+            0
+          ],
+          [
+            0,
+            0,
+            73,
+            0
+          ],
+          [
+            0,
+            0,
+            116,
+            0
+          ]
+        ]
+      },
+      "per_class": [
+        {
+          "value": 73,
+          "label": "Near total failure (73%)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 70
+        },
+        {
+          "value": 80,
+          "label": "Severe lag (80%)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 70
+        },
+        {
+          "value": 90,
+          "label": "Small lag (90%)",
+          "precision": 0.221884,
+          "recall": 1.0,
+          "f1": 0.363184,
+          "support": 73
+        },
+        {
+          "value": 100,
+          "label": "Optimal switching (100%)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 116
+        }
+      ]
+    },
+    "internal_pump_leakage": {
+      "accuracy": 0.462006,
+      "macro_f1_supported_test_classes": 0.210672,
+      "balanced_accuracy": 0.333333,
+      "macro_f1_fixed_taxonomy_zero_division_0": 0.210672,
+      "absent_test_classes": [],
+      "confusion_matrix": {
+        "labels": [
+          "No leakage",
+          "Weak leakage",
+          "Severe leakage"
+        ],
+        "numeric_labels": [
+          0,
+          1,
+          2
+        ],
+        "matrix": [
+          [
+            152,
+            0,
+            0
+          ],
+          [
+            95,
+            0,
+            0
+          ],
+          [
+            82,
+            0,
+            0
+          ]
+        ]
+      },
+      "per_class": [
+        {
+          "value": 0,
+          "label": "No leakage",
+          "precision": 0.462006,
+          "recall": 1.0,
+          "f1": 0.632017,
+          "support": 152
+        },
+        {
+          "value": 1,
+          "label": "Weak leakage",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 95
+        },
+        {
+          "value": 2,
+          "label": "Severe leakage",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 82
+        }
+      ]
+    },
+    "accumulator_pressure": {
+      "accuracy": 0.0,
+      "macro_f1_supported_test_classes": 0.0,
+      "balanced_accuracy": 0.0,
+      "macro_f1_fixed_taxonomy_zero_division_0": 0.0,
+      "absent_test_classes": [
+        130
+      ],
+      "confusion_matrix": {
+        "labels": [
+          "Near total failure (90 bar)",
+          "Severely reduced pressure (100 bar)",
+          "Slightly reduced pressure (115 bar)",
+          "Optimal pressure (130 bar)"
+        ],
+        "numeric_labels": [
+          90,
+          100,
+          115,
+          130
+        ],
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            142
+          ],
+          [
+            0,
+            0,
+            0,
+            133
+          ],
+          [
+            10,
+            0,
+            0,
+            44
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "per_class": [
+        {
+          "value": 90,
+          "label": "Near total failure (90 bar)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 142
+        },
+        {
+          "value": 100,
+          "label": "Severely reduced pressure (100 bar)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 133
+        },
+        {
+          "value": 115,
+          "label": "Slightly reduced pressure (115 bar)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 54
+        },
+        {
+          "value": 130,
+          "label": "Optimal pressure (130 bar)",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      ]
+    }
+  },
+  "shared_model_baseline": {
+    "experiment": "uci_hydraulic_chronological_evaluation",
+    "cycle_order_basis": "UCI source documentation states rows represent sequential cycles; sensor and profile row indices are preserved by the loader.",
+    "chronological_test_evaluation_count": 1,
+    "split_path": "D:\\hydraulic-condition-monitoring\\experiments\\chronological_evaluation\\run_20261206T062005336427Z\\chronological_split.json",
+    "metadata_path": "D:\\hydraulic-condition-monitoring\\experiments\\chronological_evaluation\\run_20261206T062005336427Z\\model_metadata.json",
+    "checkpoint_path": "D:\\hydraulic-condition-monitoring\\experiments\\chronological_evaluation\\run_20261206T062005336427Z\\hydraulic_chronological.pt",
+    "split": {
+      "strategy": "strict_chronological_70_15_15_with_purged_boundaries",
+      "cycle_order_basis": "UCI source documentation states rows represent sequential cycles; sensor and profile row indices are preserved by the loader.",
+      "cycle_indexing": "Zero-based cycle index equals source row number minus one; source rows are one-based.",
+      "n_cycles": 2205,
+      "train_fraction_nominal": 0.7,
+      "validation_fraction_nominal": 0.15000000000000002,
+      "test_fraction_nominal": 0.15000000000000002,
+      "purge_cycles_each_side_of_each_boundary": 2,
+      "nominal_segments": {
+        "train": {
+          "start_cycle_index": 0,
+          "end_cycle_index_exclusive": 1544
+        },
+        "validation": {
+          "start_cycle_index": 1544,
+          "end_cycle_index_exclusive": 1874
+        },
+        "test": {
+          "start_cycle_index": 1874,
+          "end_cycle_index_exclusive": 2205
+        }
+      },
+      "included_cycle_ranges": {
+        "train": {
+          "start_cycle_index_zero_based": 0,
+          "end_cycle_index_zero_based_inclusive": 1541,
+          "start_source_row_one_based": 1,
+          "end_source_row_one_based_inclusive": 1542,
+          "sample_count": 1542
+        },
+        "validation": {
+          "start_cycle_index_zero_based": 1546,
+          "end_cycle_index_zero_based_inclusive": 1871,
+          "start_source_row_one_based": 1547,
+          "end_source_row_one_based_inclusive": 1872,
+          "sample_count": 326
+        },
+        "test": {
+          "start_cycle_index_zero_based": 1876,
+          "end_cycle_index_zero_based_inclusive": 2204,
+          "start_source_row_one_based": 1877,
+          "end_source_row_one_based_inclusive": 2205,
+          "sample_count": 329
+        }
+      },
+      "excluded_ranges": [
+        {
+          "start_cycle_index_zero_based": 1542,
+          "end_cycle_index_zero_based_inclusive": 1545,
+          "sample_count": 4
+        },
+        {
+          "start_cycle_index_zero_based": 1872,
+          "end_cycle_index_zero_based_inclusive": 1875,
+          "sample_count": 4
+        }
+      ],
+      "cycle_ranges_and_counts": {
+        "train": {
+          "start_cycle_index_zero_based": 0,
+          "end_cycle_index_zero_based_inclusive": 1541,
+          "start_source_row_one_based": 1,
+          "end_source_row_one_based_inclusive": 1542,
+          "sample_count": 1542
+        },
+        "validation": {
+          "start_cycle_index_zero_based": 1546,
+          "end_cycle_index_zero_based_inclusive": 1871,
+          "start_source_row_one_based": 1547,
+          "end_source_row_one_based_inclusive": 1872,
+          "sample_count": 326
+        },
+        "test": {
+          "start_cycle_index_zero_based": 1876,
+          "end_cycle_index_zero_based_inclusive": 2204,
+          "start_source_row_one_based": 1877,
+          "end_source_row_one_based_inclusive": 2205,
+          "sample_count": 329
+        },
+        "excluded": {
+          "sample_count": 8,
+          "ranges": [
+            {
+              "start_cycle_index_zero_based": 1542,
+              "end_cycle_index_zero_based_inclusive": 1545,
+              "sample_count": 4
+            },
+            {
+              "start_cycle_index_zero_based": 1872,
+              "end_cycle_index_zero_based_inclusive": 1875,
+              "sample_count": 4
+            }
+          ]
+        }
+      },
+      "class_distributions": {
+        "train": {
+          "cooler_condition": {
+            "3": 732,
+            "20": 732,
+            "100": 78
+          },
+          "valve_condition": {
+            "73": 240,
+            "80": 240,
+            "90": 240,
+            "100": 822
+          },
+          "internal_pump_leakage": {
+            "0": 886,
+            "1": 328,
+            "2": 328
+          },
+          "accumulator_pressure": {
+            "90": 544,
+            "100": 266,
+            "115": 266,
+            "130": 466
+          }
+        },
+        "validation": {
+          "cooler_condition": {
+            "3": 0,
+            "20": 0,
+            "100": 326
+          },
+          "valve_condition": {
+            "73": 50,
+            "80": 50,
+            "90": 43,
+            "100": 183
+          },
+          "internal_pump_leakage": {
+            "0": 179,
+            "1": 65,
+            "2": 82
+          },
+          "accumulator_pressure": {
+            "90": 118,
+            "100": 0,
+            "115": 75,
+            "130": 133
+          }
+        },
+        "test": {
+          "cooler_condition": {
+            "3": 0,
+            "20": 0,
+            "100": 329
+          },
+          "valve_condition": {
+            "73": 70,
+            "80": 70,
+            "90": 73,
+            "100": 116
+          },
+          "internal_pump_leakage": {
+            "0": 152,
+            "1": 95,
+            "2": 82
+          },
+          "accumulator_pressure": {
+            "90": 142,
+            "100": 133,
+            "115": 54,
+            "130": 0
+          }
+        },
+        "excluded": {
+          "cooler_condition": {
+            "3": 0,
+            "20": 0,
+            "100": 8
+          },
+          "valve_condition": {
+            "73": 0,
+            "80": 0,
+            "90": 4,
+            "100": 4
+          },
+          "internal_pump_leakage": {
+            "0": 4,
+            "1": 4,
+            "2": 0
+          },
+          "accumulator_pressure": {
+            "90": 4,
+            "100": 0,
+            "115": 4,
+            "130": 0
+          }
+        }
+      },
+      "source_profile_path": "D:\\hydraulic-condition-monitoring\\data\\raw\\condition+monitoring+of+hydraulic+systems\\profile.txt",
+      "source_profile_sha256": "867987ca884b2f0fd607ad3918329eba887d095af2befa21122cea518eaa584a",
+      "processed_features_path": "D:\\hydraulic-condition-monitoring\\data\\processed\\uci_hydraulic_features.npz",
+      "feature_count": 136
+    },
+    "training": {
+      "seed": 42,
+      "device": "cpu",
+      "epochs_requested": 100,
+      "epochs_trained": 16,
+      "best_epoch": 1,
+      "best_validation_mean_target_f1_macro": 0.258695,
+      "batch_size": 128,
+      "learning_rate": 0.001,
+      "patience": 15,
+      "weight_decay": 0.0001,
+      "preprocessing_fit_on": "chronological training cycles only",
+      "checkpoint_selection": "highest validation mean target macro F1"
+    },
+    "evaluation": {
+      "overall": {
+        "exact_match_accuracy": 0.0,
+        "mean_target_accuracy": 0.420973,
+        "mean_target_f1_macro": 0.1587,
+        "n_cycles": 329
+      },
+      "targets": {
+        "cooler_condition": {
+          "metrics": {
+            "accuracy": 1.0,
+            "precision_macro": 0.333333,
+            "recall_macro": 0.333333,
+            "f1_macro": 0.333333
+          },
+          "confusion_matrix": {
+            "labels": [
+              "Near total failure (3% efficiency)",
+              "Reduced efficiency (20%)",
+              "Full efficiency (100%)"
+            ],
+            "numeric_labels": [
+              3,
+              20,
+              100
+            ],
+            "matrix": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                329
+              ]
+            ]
+          },
+          "per_class": [
+            {
+              "value": 3,
+              "label": "Near total failure (3% efficiency)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            {
+              "value": 20,
+              "label": "Reduced efficiency (20%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            {
+              "value": 100,
+              "label": "Full efficiency (100%)",
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 329
+            }
+          ],
+          "weak_classes": []
+        },
+        "valve_condition": {
+          "metrics": {
+            "accuracy": 0.221884,
+            "precision_macro": 0.055471,
+            "recall_macro": 0.25,
+            "f1_macro": 0.090796
+          },
+          "confusion_matrix": {
+            "labels": [
+              "Near total failure (73%)",
+              "Severe lag (80%)",
+              "Small lag (90%)",
+              "Optimal switching (100%)"
+            ],
+            "numeric_labels": [
+              73,
+              80,
+              90,
+              100
+            ],
+            "matrix": [
+              [
+                0,
+                0,
+                70,
+                0
+              ],
+              [
+                0,
+                0,
+                70,
+                0
+              ],
+              [
+                0,
+                0,
+                73,
+                0
+              ],
+              [
+                0,
+                0,
+                116,
+                0
+              ]
+            ]
+          },
+          "per_class": [
+            {
+              "value": 73,
+              "label": "Near total failure (73%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 70
+            },
+            {
+              "value": 80,
+              "label": "Severe lag (80%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 70
+            },
+            {
+              "value": 90,
+              "label": "Small lag (90%)",
+              "precision": 0.221884,
+              "recall": 1.0,
+              "f1": 0.363184,
+              "support": 73
+            },
+            {
+              "value": 100,
+              "label": "Optimal switching (100%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 116
+            }
+          ],
+          "weak_classes": [
+            {
+              "value": 73,
+              "label": "Near total failure (73%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 70
+            },
+            {
+              "value": 80,
+              "label": "Severe lag (80%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 70
+            },
+            {
+              "value": 90,
+              "label": "Small lag (90%)",
+              "precision": 0.221884,
+              "recall": 1.0,
+              "f1": 0.363184,
+              "support": 73
+            },
+            {
+              "value": 100,
+              "label": "Optimal switching (100%)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 116
+            }
+          ]
+        },
+        "internal_pump_leakage": {
+          "metrics": {
+            "accuracy": 0.462006,
+            "precision_macro": 0.154002,
+            "recall_macro": 0.333333,
+            "f1_macro": 0.210672
+          },
+          "confusion_matrix": {
+            "labels": [
+              "No leakage",
+              "Weak leakage",
+              "Severe leakage"
+            ],
+            "numeric_labels": [
+              0,
+              1,
+              2
+            ],
+            "matrix": [
+              [
+                152,
+                0,
+                0
+              ],
+              [
+                95,
+                0,
+                0
+              ],
+              [
+                82,
+                0,
+                0
+              ]
+            ]
+          },
+          "per_class": [
+            {
+              "value": 0,
+              "label": "No leakage",
+              "precision": 0.462006,
+              "recall": 1.0,
+              "f1": 0.632017,
+              "support": 152
+            },
+            {
+              "value": 1,
+              "label": "Weak leakage",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 95
+            },
+            {
+              "value": 2,
+              "label": "Severe leakage",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 82
+            }
+          ],
+          "weak_classes": [
+            {
+              "value": 1,
+              "label": "Weak leakage",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 95
+            },
+            {
+              "value": 2,
+              "label": "Severe leakage",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 82
+            }
+          ]
+        },
+        "accumulator_pressure": {
+          "metrics": {
+            "accuracy": 0.0,
+            "precision_macro": 0.0,
+            "recall_macro": 0.0,
+            "f1_macro": 0.0
+          },
+          "confusion_matrix": {
+            "labels": [
+              "Near total failure (90 bar)",
+              "Severely reduced pressure (100 bar)",
+              "Slightly reduced pressure (115 bar)",
+              "Optimal pressure (130 bar)"
+            ],
+            "numeric_labels": [
+              90,
+              100,
+              115,
+              130
+            ],
+            "matrix": [
+              [
+                0,
+                0,
+                0,
+                142
+              ],
+              [
+                0,
+                0,
+                0,
+                133
+              ],
+              [
+                10,
+                0,
+                0,
+                44
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          "per_class": [
+            {
+              "value": 90,
+              "label": "Near total failure (90 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 142
+            },
+            {
+              "value": 100,
+              "label": "Severely reduced pressure (100 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 133
+            },
+            {
+              "value": 115,
+              "label": "Slightly reduced pressure (115 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 54
+            },
+            {
+              "value": 130,
+              "label": "Optimal pressure (130 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          ],
+          "weak_classes": [
+            {
+              "value": 90,
+              "label": "Near total failure (90 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 142
+            },
+            {
+              "value": 100,
+              "label": "Severely reduced pressure (100 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 133
+            },
+            {
+              "value": 115,
+              "label": "Slightly reduced pressure (115 bar)",
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 54
+            }
+          ]
+        }
+      }
+    },
+    "comparison": {
+      "randomized_grouped_reference": {
+        "metrics_path": "D:\\hydraulic-condition-monitoring\\artifacts\\hydraulic_metrics.json",
+        "evaluated_on": "Held-out UCI test cycles (372 cycles)",
+        "overall": {
+          "exact_match_accuracy": 0.572581,
+          "mean_target_accuracy": 0.870968,
+          "mean_target_f1_macro": 0.844041,
+          "n_cycles": 372
+        },
+        "per_target": {
+          "cooler_condition": {
+            "accuracy": 1.0,
+            "precision_macro": 1.0,
+            "recall_macro": 1.0,
+            "f1_macro": 1.0
+          },
+          "valve_condition": {
+            "accuracy": 0.801075,
+            "precision_macro": 0.757501,
+            "recall_macro": 0.805012,
+            "f1_macro": 0.770555
+          },
+          "internal_pump_leakage": {
+            "accuracy": 0.959677,
+            "precision_macro": 0.936709,
+            "recall_macro": 0.916667,
+            "f1_macro": 0.917416
+          },
+          "accumulator_pressure": {
+            "accuracy": 0.723118,
+            "precision_macro": 0.687785,
+            "recall_macro": 0.694771,
+            "f1_macro": 0.688194
+          }
+        }
+      },
+      "chronological_minus_randomized": {
+        "overall": {
+          "exact_match_accuracy": -0.572581,
+          "mean_target_accuracy": -0.449995,
+          "mean_target_f1_macro": -0.685341
+        },
+        "per_target": {
+          "cooler_condition": {
+            "accuracy": 0.0,
+            "f1_macro": -0.666667
+          },
+          "valve_condition": {
+            "accuracy": -0.579191,
+            "f1_macro": -0.679759
+          },
+          "internal_pump_leakage": {
+            "accuracy": -0.497671,
+            "f1_macro": -0.706744
+          },
+          "accumulator_pressure": {
+            "accuracy": -0.723118,
+            "f1_macro": -0.688194
+          }
+        }
+      }
+    },
+    "validation_history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.136817,
+        "validation_mean_target_f1_macro": 0.258695,
+        "validation_mean_target_accuracy": 0.594325
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.980905,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.873688,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.788699,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.719095,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.655261,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.615906,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.58281,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.561699,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.535978,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.519534,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.498541,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.475408,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.459976,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.44585,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.432687,
+        "validation_mean_target_f1_macro": 0.220571,
+        "validation_mean_target_accuracy": 0.618098
+      }
+    ],
+    "limitations": [
+      "The UCI files preserve sequential row order but do not provide wall-clock timestamps.",
+      "The latest test block omits some cooler and accumulator classes; their support is zero and is shown in the confusion matrices.",
+      "This is a new model trained on the earlier chronological block, not the existing production checkpoint evaluated unchanged."
+    ]
+  }
+}

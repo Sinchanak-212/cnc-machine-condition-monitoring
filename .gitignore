@@ -14,3 +14,11 @@ venv/
 backend/data/*.db
 backend/data/*.db-shm
 backend/data/*.db-wal
+
+# Local hydraulic datasets and experiment model binaries
+**/uci_hydraulic_features.npz
+**/profile.txt
+**/*.pt
+**/*.pth
+**/*.joblib
+experiments/gradient_boosting/**/test_predictions.csv
