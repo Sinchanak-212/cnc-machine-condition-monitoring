@@ -10,6 +10,13 @@ import {
 import type { MetricsAvailable } from "@/api/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/common/ui";
 
+const METRIC_LABELS: Record<string, string> = {
+  accuracy: "Accuracy",
+  precision_macro: "Precision (macro)",
+  recall_macro: "Recall (macro)",
+  f1_macro: "F1-score (macro)",
+};
+
 export function EvaluationMetricsPanel({ data }: { data: MetricsAvailable }) {
   const { labels, matrix } = data.confusion_matrix;
   const maxCell = Math.max(
@@ -24,7 +31,7 @@ export function EvaluationMetricsPanel({ data }: { data: MetricsAvailable }) {
           <Card key={key}>
             <CardContent className="p-4">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                {key}
+                {METRIC_LABELS[key] ?? key}
               </p>
               <p className="mt-1 font-mono text-2xl font-bold text-foreground">
                 {Number.isFinite(value) ? value.toFixed(4) : "--"}
@@ -143,6 +150,7 @@ export function EvaluationMetricsPanel({ data }: { data: MetricsAvailable }) {
                   <Tooltip />
                   <Line type="monotone" dataKey="train_loss" stroke="#f59e0b" dot={false} />
                   <Line type="monotone" dataKey="val_loss" stroke="#ef4444" dot={false} />
+                  <Line type="monotone" dataKey="train_acc" stroke="#06b6d4" dot={false} />
                   <Line type="monotone" dataKey="val_acc" stroke="#10b981" dot={false} />
                 </LineChart>
               </ResponsiveContainer>

@@ -7,6 +7,8 @@ import { AboutPage } from "@/pages/AboutPage";
 import { AlarmsPage } from "@/pages/AlarmsPage";
 import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { DatasetsPage } from "@/pages/DatasetsPage";
+import { FailurePredictionPage } from "@/pages/FailurePredictionPage";
+import { HydraulicAnalyticsPage } from "@/pages/HydraulicAnalyticsPage";
 import { MachineStatusPage } from "@/pages/MachineStatusPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { SensorMonitoringPage } from "@/pages/SensorMonitoringPage";
@@ -32,9 +34,21 @@ export function App() {
               <Route element={<AppShell />}>
                 <Route path="/" element={<OverviewPage />} />
                 <Route path="/sensors" element={<SensorMonitoringPage />} />
-                <Route path="/machine-status" element={<MachineStatusPage />} />
+                <Route
+                  path="/machine-monitoring"
+                  element={<SensorMonitoringPage />}
+                />
+                <Route
+                  path="/machine-status"
+                  element={<MachineStatusPage />}
+                />
                 <Route path="/alarms" element={<AlarmsPage />} />
+                <Route path="/failure-prediction" element={<FailurePredictionPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route
+                  path="/hydraulic-experiment"
+                  element={<HydraulicAnalyticsPage />}
+                />
                 <Route path="/troubleshooting" element={<TroubleshootingPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/datasets" element={<DatasetsPage />} />

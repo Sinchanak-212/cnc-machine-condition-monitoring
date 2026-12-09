@@ -43,8 +43,8 @@ export function SensorMonitoringPage() {
     });
 
     const groups = new Map<string, typeof filtered>();
-    for (const sub of SUBSYSTEM_ORDER) {
-      groups.set(sub, []);
+    for (const subsystem of SUBSYSTEM_ORDER) {
+      groups.set(subsystem, []);
     }
     for (const item of filtered) {
       const existing = groups.get(item.subsystem) ?? [];
@@ -80,7 +80,7 @@ export function SensorMonitoringPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
         <div className="flex flex-1 flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <div className="relative min-w-[220px] max-w-sm flex-1">
             <Search
               className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
               aria-hidden="true"
@@ -89,7 +89,7 @@ export function SensorMonitoringPage() {
               aria-label="Filter sensors by name or ID"
               placeholder="Filter sensors by name or ID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(event) => setSearch(event.target.value)}
               className="pl-8"
             />
           </div>
@@ -99,13 +99,13 @@ export function SensorMonitoringPage() {
             <Select
               aria-label="Filter by subsystem"
               value={subsystemFilter}
-              onChange={(e) => setSubsystemFilter(e.target.value)}
+              onChange={(event) => setSubsystemFilter(event.target.value)}
               className="w-48"
             >
               <option value="all">All Subsystems</option>
-              {SUBSYSTEM_ORDER.map((sub) => (
-                <option key={sub} value={sub}>
-                  {SUBSYSTEM_LABELS[sub] ?? sub}
+              {SUBSYSTEM_ORDER.map((subsystem) => (
+                <option key={subsystem} value={subsystem}>
+                  {SUBSYSTEM_LABELS[subsystem] ?? subsystem}
                 </option>
               ))}
             </Select>
@@ -148,4 +148,3 @@ export function SensorMonitoringPage() {
     </div>
   );
 }
-

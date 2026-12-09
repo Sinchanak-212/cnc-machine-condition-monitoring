@@ -32,6 +32,7 @@ export function TopBar({
   const healthQuery = useHealth();
 
   const backendHealthy = healthQuery.isSuccess && !healthQuery.isError;
+  const backendLoading = !ENV.USE_MOCK && healthQuery.isLoading;
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur no-print">
@@ -57,10 +58,13 @@ export function TopBar({
             "hidden items-center gap-1.5 rounded border px-2 py-1 text-xs md:inline-flex",
             ENV.USE_MOCK
               ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              : backendLoading
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
               : backendHealthy
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
               : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
           )}
+          role="status"
           title={
             ENV.USE_MOCK
               ? "Using local frontend mock adapter"
@@ -77,6 +81,8 @@ export function TopBar({
           <span>
             {ENV.USE_MOCK
               ? "Backend: Mock"
+              : backendLoading
+              ? "Backend: Checking"
               : backendHealthy
               ? "Backend: Connected"
               : "Backend: Offline"}

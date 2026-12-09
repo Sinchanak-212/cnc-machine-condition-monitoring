@@ -21,6 +21,7 @@ cycles (``stability_flag == 1``) are preserved verbatim.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -30,7 +31,10 @@ import pandas as pd
 from scipy import stats
 
 DEFAULT_UCI_DATA_DIR: Final[Path] = Path(
-    r"D:\hydraulic-condition-monitoring\data\raw\condition+monitoring+of+hydraulic+systems"
+    os.getenv(
+        "UCI_HYDRAULIC_DATA_DIR",
+        r"D:\hydraulic-condition-monitoring\data\raw\condition+monitoring+of+hydraulic+systems",
+    )
 )
 EXPECTED_CYCLES: Final[int] = 2205
 PROFILE_FILENAME: Final[str] = "profile.txt"
@@ -101,6 +105,12 @@ UCI_SENSOR_SPECS: Final[tuple[UCISensorSpec, ...]] = (
     UCISensorSpec("CE", sampling_rate_hz=1, samples_per_cycle=60),
     UCISensorSpec("CP", sampling_rate_hz=1, samples_per_cycle=60),
     UCISensorSpec("SE", sampling_rate_hz=1, samples_per_cycle=60),
+)
+
+UCI_FEATURE_NAMES: Final[tuple[str, ...]] = tuple(
+    f"{spec.name}_{stat_name}"
+    for spec in UCI_SENSOR_SPECS
+    for stat_name in STAT_FEATURE_NAMES
 )
 
 

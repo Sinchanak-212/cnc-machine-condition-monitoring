@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from ml.uci_dataset import PROFILE_TARGET_COLUMNS
+from ml.uci_dataset import PROFILE_TARGET_COLUMNS, UCI_FEATURE_NAMES
 
 HYDRAULIC_CLASS_VALUES: dict[str, tuple[int, ...]] = {
     "cooler_condition": (3, 20, 100),
@@ -127,17 +127,26 @@ def load_hydraulic_checkpoint(
     input_spec = metadata.get("input_spec")
     if not isinstance(input_spec, dict):
         raise ValueError("Hydraulic model input_spec metadata is missing.")
-    input_dim = int(input_spec.get("feature_count", 0))
+    input_dim = input_spec.get("feature_count")
+    if not isinstance(input_dim, int) or isinstance(input_dim, bool):
+        raise ValueError("Hydraulic model metadata has an invalid feature_count.")
     if input_dim < 1:
         raise ValueError("Hydraulic model metadata has an invalid feature_count.")
     feature_names = input_spec.get("feature_names")
-    if not isinstance(feature_names, list) or len(feature_names) != input_dim:
+    if not isinstance(feature_names, list) or tuple(feature_names) != UCI_FEATURE_NAMES:
+        raise ValueError(
+            "Hydraulic model feature names or order do not match the canonical UCI schema."
+        )
+    if len(feature_names) != input_dim:
         raise ValueError("Hydraulic model feature names do not match feature_count.")
     preprocessing = metadata.get("preprocessing")
     if not isinstance(preprocessing, dict):
         raise ValueError("Hydraulic model preprocessing metadata is missing.")
-    mean = np.asarray(preprocessing.get("mean"), dtype=np.float32)
-    scale = np.asarray(preprocessing.get("scale"), dtype=np.float32)
+    try:
+        mean = np.asarray(preprocessing.get("mean"), dtype=np.float32)
+        scale = np.asarray(preprocessing.get("scale"), dtype=np.float32)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Hydraulic model preprocessing arrays are invalid.") from exc
     if (
         mean.shape != (input_dim,)
         or scale.shape != (input_dim,)
@@ -160,12 +169,20 @@ def load_hydraulic_checkpoint(
             raise ValueError(f"Hydraulic model metadata is missing '{target_name}'.")
         if tuple(target.get("class_values", ())) != HYDRAULIC_CLASS_VALUES[target_name]:
             raise ValueError(f"Hydraulic class mapping for '{target_name}' is invalid.")
+        if target.get("class_labels") != HYDRAULIC_CLASS_LABELS[target_name]:
+            raise ValueError(f"Hydraulic class labels for '{target_name}' are invalid.")
 
     model = HydraulicMultiOutputNet(input_dim=input_dim)
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     if not isinstance(checkpoint, dict) or "state_dict" not in checkpoint:
         raise ValueError("Hydraulic model checkpoint does not contain state_dict.")
-    model.load_state_dict(checkpoint["state_dict"], strict=True)
+    state_dict = checkpoint["state_dict"]
+    if not isinstance(state_dict, dict) or any(
+        not isinstance(name, str) or not isinstance(value, torch.Tensor)
+        for name, value in state_dict.items()
+    ):
+        raise ValueError("Hydraulic model checkpoint state_dict is invalid.")
+    model.load_state_dict(state_dict, strict=True)
     model.to(device)
     model.eval()
     return model, metadata

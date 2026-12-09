@@ -102,9 +102,9 @@
       }
     }
   },
-  "source_profile_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\profile.txt",
+  "source_profile_path": "external/uci-hydraulic/profile.txt",
   "source_profile_sha256": "867987ca884b2f0fd607ad3918329eba887d095af2befa21122cea518eaa584a",
-  "processed_features_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\uci_hydraulic_features.npz",
+  "processed_features_path": "external/uci-hydraulic/uci_hydraulic_features.npz",
   "processed_archive_sha256": "b9b10b12f0a7203b406ce32c655ce38ea87615c2442aaabf71a9e7341a34257d",
   "feature_count": 136,
   "feature_names": [

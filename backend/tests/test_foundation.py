@@ -79,6 +79,17 @@ def test_cors_allows_vite_origin(client) -> None:
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
+def test_cors_rejects_unconfigured_origin(client) -> None:
+    resp = client.options(
+        "/api/v1/health",
+        headers={
+            "Origin": "http://localhost:5174",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert resp.headers.get("access-control-allow-origin") is None
+
+
 def test_http_error_is_normalized(client) -> None:
     resp = client.get("/api/v1/nonexistent-route")
     assert resp.status_code == 404

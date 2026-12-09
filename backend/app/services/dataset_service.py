@@ -296,11 +296,30 @@ def load_vibration_array_from_dataset(record: DatasetModel) -> tuple[np.ndarray,
             return arr, channels, fs
 
     df = pd.read_csv(path)
-    preferred = [c for c in ("X", "Y", "Z", "x", "y", "z") if c in df.columns]
-    if len(preferred) >= 3:
-        cols = preferred[:3]
+    columns_by_axis = {str(column).casefold(): column for column in df.columns}
+    if all(axis in columns_by_axis for axis in ("x", "y", "z")):
+        cols = [columns_by_axis[axis] for axis in ("x", "y", "z")]
+        channels = ["X", "Y", "Z"]
     else:
         cols = df.select_dtypes(include=[np.number]).columns.tolist()[:3]
+        channels = [str(column) for column in cols]
     arr = df[cols].to_numpy(dtype=np.float32)
-    return arr, [str(c) for c in cols], 2000.0
+    try:
+        validation = json.loads(record.validation_json or "{}")
+    except json.JSONDecodeError as exc:
+        raise ApiError(
+            status_code=500,
+            code="INVALID_DATASET_METADATA",
+            message="Stored dataset validation metadata is invalid.",
+        ) from exc
+    if not isinstance(validation, dict):
+        raise ApiError(
+            status_code=500,
+            code="INVALID_DATASET_METADATA",
+            message="Stored dataset validation metadata is invalid.",
+        )
+    sampling_rate = validation.get("estimated_sampling_rate_hz")
+    if sampling_rate is None:
+        sampling_rate = 2000.0
+    return arr, channels, float(sampling_rate)
 

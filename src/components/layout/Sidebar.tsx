@@ -19,15 +19,21 @@ import { cn } from "@/lib/utils";
 export const NAV_ITEMS = [
   { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/sensors", label: "Sensor Monitoring", icon: Activity },
-  {
-    to: "/machine-status",
-    label: "Machine Status (PLC/HMI)",
-    icon: Cpu,
-  },
+  { to: "/machine-status", label: "Machine Status (PLC/HMI)", icon: Cpu },
   { to: "/alarms", label: "Alarms", icon: Bell },
   {
     to: "/analytics",
     label: "Deep Learning Analytics",
+    icon: BrainCircuit,
+  },
+  {
+    to: "/failure-prediction",
+    label: "Bosch Failure Prediction",
+    icon: BrainCircuit,
+  },
+  {
+    to: "/hydraulic-experiment",
+    label: "UCI Hydraulic Experiment",
     icon: BrainCircuit,
   },
   { to: "/troubleshooting", label: "Troubleshooting", icon: Wrench },

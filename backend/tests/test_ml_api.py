@@ -60,12 +60,24 @@ def _register_dummy_model(
     return ckpt_path
 
 
-def _upload_dummy_h5_dataset(client: TestClient, tmp_path: Path, rows: int = 4096) -> str:
+def _upload_dummy_h5_dataset(
+    client: TestClient,
+    tmp_path: Path,
+    rows: int = 4096,
+    values: np.ndarray | None = None,
+    sampling_rate_hz: float = 2000.0,
+) -> str:
     h5_path = tmp_path / "vib_sample.h5"
-    arr = np.random.default_rng(7).normal(0.0, 0.25, size=(rows, 3)).astype(np.float32)
+    arr = (
+        values
+        if values is not None
+        else np.random.default_rng(7)
+        .normal(0.0, 0.25, size=(rows, 3))
+        .astype(np.float32)
+    )
     with h5py.File(h5_path, "w") as hf:
         ds = hf.create_dataset("vibration_data", data=arr)
-        ds.attrs["sampling_rate_hz"] = 2000.0
+        ds.attrs["sampling_rate_hz"] = sampling_rate_hz
 
     with h5_path.open("rb") as fh:
         resp = client.post(
@@ -98,6 +110,46 @@ def test_model_status_ready_when_registered(client: TestClient, test_settings: S
     health = client.get("/api/v1/health").json()
     assert health["model_loaded"] is True
     assert health["model_version"] == "1.0.test"
+
+
+def test_model_status_reuses_loaded_checkpoint(
+    client: TestClient,
+    test_settings: Settings,
+    monkeypatch,
+) -> None:
+    _register_dummy_model(client, test_settings)
+    import app.routers.ml as ml_router
+
+    original_load = ml_router.load_checkpoint
+    load_count = 0
+
+    def count_loads(*args, **kwargs):
+        nonlocal load_count
+        load_count += 1
+        return original_load(*args, **kwargs)
+
+    monkeypatch.setattr(ml_router, "load_checkpoint", count_loads)
+
+    first = client.get("/api/v1/model/status")
+    second = client.get("/api/v1/model/status")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert load_count == 1
+
+
+def test_model_status_reports_invalid_checkpoint_unavailable(
+    client: TestClient,
+    test_settings: Settings,
+) -> None:
+    test_settings.artifacts_dir.mkdir(parents=True, exist_ok=True)
+    (test_settings.artifacts_dir / "vibration_cnn1d.pt").write_bytes(b"invalid")
+
+    response = client.get("/api/v1/model/status")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "unavailable"
+    assert response.json()["source"] == "none"
 
 
 def test_metrics_unavailable_and_available(client: TestClient, test_settings: Settings) -> None:
@@ -173,3 +225,41 @@ def test_inference_requires_model_and_valid_dataset_window(
     assert data["prediction"]["classes"] == ["good", "bad"]
     assert isinstance(data["signals_preview"]["sampling_rate_hz"], float)
     assert len(data["signals_preview"]["samples"]) == 128
+
+
+def test_inference_rejects_non_finite_window(
+    client: TestClient,
+    test_settings: Settings,
+    tmp_path: Path,
+) -> None:
+    values = np.ones((4096, 3), dtype=np.float32)
+    values[0, 0] = np.nan
+    ds_id = _upload_dummy_h5_dataset(client, tmp_path, values=values)
+    _register_dummy_model(client, test_settings)
+
+    response = client.post(
+        "/api/v1/inference/run",
+        json={"input": {"dataset_id": ds_id, "window_start_index": 0}},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "NON_FINITE_SIGNAL"
+
+
+def test_inference_rejects_wrong_sampling_rate(
+    client: TestClient,
+    test_settings: Settings,
+    tmp_path: Path,
+) -> None:
+    ds_id = _upload_dummy_h5_dataset(
+        client, tmp_path, sampling_rate_hz=1000.0
+    )
+    _register_dummy_model(client, test_settings)
+
+    response = client.post(
+        "/api/v1/inference/run",
+        json={"input": {"dataset_id": ds_id, "window_start_index": 0}},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_SAMPLING_RATE"

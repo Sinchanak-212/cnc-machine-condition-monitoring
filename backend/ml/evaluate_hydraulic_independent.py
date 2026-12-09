@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 from typing import Any
@@ -39,18 +40,32 @@ from ml.uci_dataset import (
     UCI_SENSOR_SPECS,
 )
 
-HYDRAULIC_ROOT = DEFAULT_UCI_DATA_DIR.parents[2]
-DEFAULT_PROCESSED_PATH = (
-    HYDRAULIC_ROOT / "data" / "processed" / "uci_hydraulic_features.npz"
-)
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = BACKEND_DIR.parent
+HYDRAULIC_ROOT = BACKEND_DIR / "data" / "hydraulic"
+DEFAULT_PROCESSED_PATH = Path(
+    os.getenv(
+        "UCI_HYDRAULIC_PROCESSED_DIR",
+        str(HYDRAULIC_ROOT / "processed"),
+    )
+) / "uci_hydraulic_features.npz"
 DEFAULT_PROFILE_PATH = DEFAULT_UCI_DATA_DIR / "profile.txt"
-DEFAULT_EXPERIMENT_ROOT = HYDRAULIC_ROOT / "experiments" / "independent_models"
-DEFAULT_BASELINE_REPORT = (
-    HYDRAULIC_ROOT
-    / "experiments"
-    / "chronological_evaluation"
-    / "run_20261206T062005336427Z"
-    / "chronological_report.json"
+DEFAULT_EXPERIMENT_ROOT = Path(
+    os.getenv(
+        "UCI_HYDRAULIC_EXPERIMENT_ROOT",
+        str(PROJECT_ROOT / "experiments" / "independent_models"),
+    )
+)
+DEFAULT_BASELINE_REPORT = Path(
+    os.getenv(
+        "UCI_HYDRAULIC_BASELINE_REPORT",
+        str(
+            PROJECT_ROOT
+            / "experiments"
+            / "chronological_evaluation"
+            / "chronological_report.json"
+        ),
+    )
 )
 
 SEED = 42

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import random
 from typing import Any
@@ -23,12 +24,25 @@ from ml.hydraulic_model import (
     encode_hydraulic_targets,
     save_hydraulic_checkpoint,
 )
-from ml.uci_dataset import DEFAULT_UCI_DATA_DIR, PROFILE_TARGET_COLUMNS, load_uci_hydraulic_dataset
+from ml.uci_dataset import (
+    DEFAULT_UCI_DATA_DIR,
+    PROFILE_TARGET_COLUMNS,
+    load_uci_hydraulic_dataset,
+)
 from ml.uci_split import create_uci_split
 
-HYDRAULIC_ROOT = DEFAULT_UCI_DATA_DIR.parents[2]
-DEFAULT_PROCESSED_DIR = HYDRAULIC_ROOT / "data" / "processed"
-DEFAULT_ARTIFACTS_DIR = HYDRAULIC_ROOT / "artifacts"
+DEFAULT_PROCESSED_DIR = Path(
+    os.getenv(
+        "UCI_HYDRAULIC_PROCESSED_DIR",
+        r"D:\hydraulic-condition-monitoring\data\processed",
+    )
+)
+DEFAULT_ARTIFACTS_DIR = Path(
+    os.getenv(
+        "UCI_HYDRAULIC_ARTIFACTS_DIR",
+        r"D:\hydraulic-condition-monitoring\artifacts",
+    )
+)
 MODEL_ID = "uci-hydraulic-multitask-mlp"
 DATASET_NAME = "UCI Condition Monitoring of Hydraulic Systems"
 
@@ -92,14 +106,14 @@ def train_hydraulic_pipeline(
     data_dir = Path(data_dir)
     processed_dir = Path(processed_dir)
     artifacts_dir = Path(artifacts_dir)
-    for output_dir in (processed_dir, artifacts_dir):
-        output_dir.mkdir(parents=True, exist_ok=True)
     if data_dir.drive.upper() != "D:":
         raise ValueError(
             "UCI hydraulic training data must be on D:; refusing to copy/process data elsewhere."
         )
     if processed_dir.drive.upper() != "D:" or artifacts_dir.drive.upper() != "D:":
         raise ValueError("Processed data and hydraulic model artifacts must be stored on D:.")
+    for output_dir in (processed_dir, artifacts_dir):
+        output_dir.mkdir(parents=True, exist_ok=True)
 
     _set_reproducible_seed(seed)
     dataset = load_uci_hydraulic_dataset(data_dir)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from bisect import bisect_right
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -150,7 +152,7 @@ def compute_channel_stats(
 
 
 class BoschWindowDataset(Dataset):
-    """PyTorch Dataset yielding normalized (3, window_size) vibration windows."""
+    """PyTorch Dataset yielding normalized windows without loading recordings into RAM."""
 
     def __init__(
         self,
@@ -161,30 +163,67 @@ class BoschWindowDataset(Dataset):
         channel_std: np.ndarray | None = None,
         detrend_dc: bool = True,
     ) -> None:
+        if window_size <= 0 or stride <= 0:
+            raise ValueError("window_size and stride must be positive integers.")
         self.window_size = window_size
         self.stride = stride
         self.channel_mean = channel_mean
         self.channel_std = channel_std
         self.detrend_dc = detrend_dc
 
-        self._arrays: list[np.ndarray] = []
-        self._index: list[tuple[int, int, int]] = []  # (rec_idx, start_idx, label_idx)
-
+        self._records: list[RecordingMetadata] = []
+        self._window_counts: list[int] = []
+        self._cumulative_windows: list[int] = []
+        self._open_files: OrderedDict[int, h5py.File] = OrderedDict()
+        total_windows = 0
         for rec in records:
-            arr = load_h5_vibration(rec.file_path)
-            if arr.shape[0] < window_size:
+            window_count = (rec.n_samples - window_size) // stride + 1
+            if window_count <= 0:
                 continue
-            rec_idx = len(self._arrays)
-            self._arrays.append(arr)
-            for start in range(0, arr.shape[0] - window_size + 1, stride):
-                self._index.append((rec_idx, start, rec.label_idx))
+            self._records.append(rec)
+            self._window_counts.append(window_count)
+            total_windows += window_count
+            self._cumulative_windows.append(total_windows)
 
     def __len__(self) -> int:
-        return len(self._index)
+        return self._cumulative_windows[-1] if self._cumulative_windows else 0
+
+    def class_counts(self, num_classes: int) -> np.ndarray:
+        counts = np.zeros(num_classes, dtype=np.int64)
+        for record, window_count in zip(self._records, self._window_counts):
+            counts[record.label_idx] += window_count
+        return counts
+
+    def _get_file(self, record_idx: int) -> h5py.File:
+        handle = self._open_files.pop(record_idx, None)
+        if handle is None:
+            handle = h5py.File(self._records[record_idx].file_path, "r")
+        self._open_files[record_idx] = handle
+        if len(self._open_files) > 8:
+            _, oldest = self._open_files.popitem(last=False)
+            oldest.close()
+        return handle
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, int]:
-        rec_idx, start, label_idx = self._index[idx]
-        window = self._arrays[rec_idx][start : start + self.window_size]
+        if idx < 0:
+            idx += len(self)
+        if idx < 0 or idx >= len(self):
+            raise IndexError(idx)
+
+        record_idx = bisect_right(self._cumulative_windows, idx)
+        previous_count = (
+            self._cumulative_windows[record_idx - 1] if record_idx > 0 else 0
+        )
+        start = (idx - previous_count) * self.stride
+        record = self._records[record_idx]
+        dataset = self._get_file(record_idx)["vibration_data"]
+        window = np.asarray(
+            dataset[start : start + self.window_size], dtype=np.float32
+        )
+        if window.shape != (self.window_size, 3):
+            raise ValueError(
+                f"Recording changed after discovery: {record.file_path}"
+            )
         norm = normalize_window(
             window,
             channel_mean=self.channel_mean,
@@ -193,5 +232,18 @@ class BoschWindowDataset(Dataset):
         )
         # Transpose (W, 3) -> (3, W) for PyTorch Conv1d
         tensor = torch.from_numpy(norm.T.copy())
-        return tensor, label_idx
+        return tensor, record.label_idx
+
+    def close(self) -> None:
+        for handle in self._open_files.values():
+            handle.close()
+        self._open_files.clear()
+
+    def __getstate__(self) -> dict[str, object]:
+        state = self.__dict__.copy()
+        state["_open_files"] = OrderedDict()
+        return state
+
+    def __del__(self) -> None:
+        self.close()
 

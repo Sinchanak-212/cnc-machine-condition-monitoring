@@ -92,7 +92,6 @@ export function OverviewPage() {
         </Button>
       </div>
 
-      {/* Machine Status & Counters */}
       {machineQuery.isLoading ? (
         <PanelSkeleton rows={3} />
       ) : machineQuery.isError ? (
@@ -155,9 +154,7 @@ export function OverviewPage() {
             <div className="grid grid-cols-2 gap-3">
               <Card>
                 <CardContent className="flex h-full flex-col justify-between p-4">
-                  <span className="text-xs text-muted-foreground">
-                    Active Alarms
-                  </span>
+                  <span className="text-xs text-muted-foreground">Active Alarms</span>
                   <span className="mt-2 font-mono text-3xl font-bold text-red-500 dark:text-red-400">
                     {machineQuery.data.counts.active_alarms}
                   </span>
@@ -165,9 +162,7 @@ export function OverviewPage() {
               </Card>
               <Card>
                 <CardContent className="flex h-full flex-col justify-between p-4">
-                  <span className="text-xs text-muted-foreground">
-                    Active Warnings
-                  </span>
+                  <span className="text-xs text-muted-foreground">Active Warnings</span>
                   <span className="mt-2 font-mono text-3xl font-bold text-amber-500 dark:text-amber-400">
                     {machineQuery.data.counts.active_warnings}
                   </span>
@@ -175,9 +170,7 @@ export function OverviewPage() {
               </Card>
               <Card>
                 <CardContent className="flex h-full flex-col justify-between p-4">
-                  <span className="text-xs text-muted-foreground">
-                    Unacknowledged
-                  </span>
+                  <span className="text-xs text-muted-foreground">Unacknowledged</span>
                   <span className="mt-2 font-mono text-3xl font-bold text-foreground">
                     {machineQuery.data.counts.unacknowledged}
                   </span>
@@ -185,9 +178,7 @@ export function OverviewPage() {
               </Card>
               <Card>
                 <CardContent className="flex h-full flex-col justify-between p-4">
-                  <span className="text-xs text-muted-foreground">
-                    Awaiting Reset
-                  </span>
+                  <span className="text-xs text-muted-foreground">Awaiting Reset</span>
                   <span className="mt-2 font-mono text-3xl font-bold text-emerald-500 dark:text-emerald-400">
                     {machineQuery.data.counts.awaiting_reset}
                   </span>
@@ -198,17 +189,13 @@ export function OverviewPage() {
         </div>
       ) : null}
 
-      {/* Sensor Summary Grid */}
       <section aria-label="Sensor summaries" className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>Monitored Signals</span>
           </h3>
-          <Link
-            to="/sensors"
-            className="text-xs font-medium text-primary hover:underline"
-          >
+          <Link to="/sensors" className="text-xs font-medium text-primary hover:underline">
             View detailed charts
           </Link>
         </div>
@@ -243,7 +230,6 @@ export function OverviewPage() {
         )}
       </section>
 
-      {/* Active Alarms & Events Feed */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
@@ -256,10 +242,7 @@ export function OverviewPage() {
                 Acknowledge marks operator awareness; Reset requires cleared fault.
               </CardDescription>
             </div>
-            <Link
-              to="/alarms"
-              className="text-xs font-medium text-primary hover:underline"
-            >
+            <Link to="/alarms" className="text-xs font-medium text-primary hover:underline">
               Manage all
             </Link>
           </CardHeader>
@@ -290,30 +273,24 @@ export function OverviewPage() {
                         <span className="font-mono text-xs font-bold text-foreground">
                           {alarm.alarm_number}
                         </span>
-                        <StatusBadge
-                          status={alarm.severity === "alarm" ? "alarm" : "warning"}
-                        />
+                        <StatusBadge status={alarm.severity === "alarm" ? "alarm" : "warning"} />
                         <AlarmStateChip alarm={alarm} />
                       </div>
-                      <p className="text-xs font-semibold text-foreground">
-                        {alarm.description}
-                      </p>
+                      <p className="text-xs font-semibold text-foreground">{alarm.description}</p>
                       <p className="font-mono text-[11px] text-muted-foreground">
-                        Measured: {alarm.measured_value ?? "--"} {alarm.unit ?? ""}{" "}
-                        | Limit: {alarm.threshold_value ?? "--"} {alarm.unit ?? ""}
+                        Measured: {alarm.measured_value ?? "--"} {alarm.unit ?? ""} | Limit:{" "}
+                        {alarm.threshold_value ?? "--"} {alarm.unit ?? ""}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="info"
-                        disabled={!alarm.can_acknowledge}
-                        onClick={() => setAckTarget(alarm)}
-                      >
-                        {alarm.acknowledged ? "ACKED" : "ACK"}
-                      </Button>
-                    </div>
+                    <Button
+                      size="sm"
+                      variant="info"
+                      disabled={!alarm.can_acknowledge}
+                      onClick={() => setAckTarget(alarm)}
+                    >
+                      {alarm.acknowledged ? "ACKED" : "ACK"}
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -342,25 +319,25 @@ export function OverviewPage() {
               />
             ) : (
               <ul className="space-y-2">
-                {eventsQuery.data!.items.map((evt) => (
+                {eventsQuery.data!.items.map((event) => (
                   <li
-                    key={evt.id}
+                    key={event.id}
                     className="flex items-start justify-between gap-3 rounded-md border border-border/70 bg-background/50 p-2.5 text-xs"
                   >
                     <div className="flex items-start gap-2.5">
                       <div className="mt-0.5 shrink-0">
-                        <EventTypeIcon type={evt.type} />
+                        <EventTypeIcon type={event.type} />
                       </div>
                       <div>
-                        <p className="text-foreground">{evt.message}</p>
+                        <p className="text-foreground">{event.message}</p>
                         <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                          source: {evt.source}
-                          {evt.ref_id ? ` | ref: ${evt.ref_id}` : ""}
+                          source: {event.source}
+                          {event.ref_id ? ` | ref: ${event.ref_id}` : ""}
                         </p>
                       </div>
                     </div>
                     <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                      {formatShortTime(evt.ts)}
+                      {formatShortTime(event.ts)}
                     </span>
                   </li>
                 ))}
@@ -378,4 +355,3 @@ export function OverviewPage() {
     </div>
   );
 }
-

@@ -12,9 +12,12 @@ import { TopBar } from "./TopBar";
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Overview",
   "/sensors": "Sensor Monitoring",
+  "/machine-monitoring": "Sensor Monitoring",
   "/machine-status": "Machine Status (PLC / HMI View)",
   "/alarms": "Alarms & Audit Trail",
+  "/failure-prediction": "Bosch Failure Prediction",
   "/analytics": "Deep Learning Analytics",
+  "/hydraulic-experiment": "UCI Hydraulic Experiment",
   "/troubleshooting": "Troubleshooting & Safety",
   "/settings": "Thresholds & Settings",
   "/datasets": "Datasets",
@@ -25,15 +28,13 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-
   const activeAlarmsQuery = useActiveAlarms();
   const machineStatusQuery = useMachineStatus();
   const sensorsCurrentQuery = useSensorsCurrent();
 
   const activeAlarms = activeAlarmsQuery.data?.items ?? [];
-  const unacknowledgedCount = activeAlarms.filter((a) => !a.acknowledged).length;
+  const unacknowledgedCount = activeAlarms.filter((alarm) => !alarm.acknowledged).length;
   const pageTitle = ROUTE_TITLES[location.pathname] ?? APP_NAME;
-
   const dataSource =
     sensorsCurrentQuery.data?.source ?? machineStatusQuery.data?.data_source;
   const lastUpdated =

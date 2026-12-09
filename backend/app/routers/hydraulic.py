@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import pickle
+import threading
 import time
 from typing import Any
 import zipfile
@@ -23,9 +24,15 @@ from app.schemas.ml import (
 )
 from ml.hydraulic_evaluate import decode_hydraulic_outputs
 from ml.hydraulic_model import load_hydraulic_checkpoint
-from ml.uci_dataset import PROFILE_TARGET_COLUMNS
+from ml.uci_dataset import PROFILE_TARGET_COLUMNS, UCI_FEATURE_NAMES
 
 router = APIRouter(prefix="/hydraulic", tags=["hydraulic-ml"])
+
+_ArtifactFingerprint = tuple[str, int, int, int, int]
+_HydraulicFingerprint = tuple[_ArtifactFingerprint | None, _ArtifactFingerprint | None]
+_hydraulic_model_cache_lock = threading.Lock()
+_hydraulic_model_cache_fingerprint: _HydraulicFingerprint | None = None
+_hydraulic_model_cache: tuple[torch.nn.Module, dict[str, Any]] | None = None
 
 
 def _artifact_paths(settings: Settings) -> tuple[Path, Path, Path, Path]:
@@ -38,12 +45,64 @@ def _artifact_paths(settings: Settings) -> tuple[Path, Path, Path, Path]:
     )
 
 
+def _file_fingerprint(path: Path) -> _ArtifactFingerprint | None:
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    if not path.is_file():
+        return None
+    return (
+        str(path.resolve()),
+        stat.st_size,
+        stat.st_mtime_ns,
+        stat.st_ctime_ns,
+        stat.st_ino,
+    )
+
+
+def _hydraulic_fingerprint(
+    checkpoint_path: Path,
+    metadata_path: Path,
+) -> _HydraulicFingerprint:
+    return (
+        _file_fingerprint(checkpoint_path),
+        _file_fingerprint(metadata_path),
+    )
+
+
+def _load_hydraulic_model_cached(
+    settings: Settings,
+) -> tuple[torch.nn.Module, dict[str, Any]]:
+    global _hydraulic_model_cache_fingerprint, _hydraulic_model_cache
+
+    checkpoint_path, metadata_path, _, _ = _artifact_paths(settings)
+    with _hydraulic_model_cache_lock:
+        fingerprint = _hydraulic_fingerprint(checkpoint_path, metadata_path)
+        if (
+            all(item is not None for item in fingerprint)
+            and fingerprint == _hydraulic_model_cache_fingerprint
+            and _hydraulic_model_cache is not None
+        ):
+            return _hydraulic_model_cache
+
+        _hydraulic_model_cache_fingerprint = None
+        _hydraulic_model_cache = None
+        model, metadata = load_hydraulic_checkpoint(checkpoint_path, metadata_path)
+        if (
+            all(item is not None for item in fingerprint)
+            and fingerprint == _hydraulic_fingerprint(checkpoint_path, metadata_path)
+        ):
+            _hydraulic_model_cache_fingerprint = fingerprint
+            _hydraulic_model_cache = (model, metadata)
+        return model, metadata
+
+
 def _load_model_or_error(
     settings: Settings,
 ) -> tuple[torch.nn.Module, dict[str, Any]]:
-    checkpoint_path, metadata_path, _, _ = _artifact_paths(settings)
     try:
-        return load_hydraulic_checkpoint(checkpoint_path, metadata_path)
+        return _load_hydraulic_model_cached(settings)
     except FileNotFoundError as exc:
         raise ApiError(
             status_code=503,
@@ -54,9 +113,11 @@ def _load_model_or_error(
     except (
         json.JSONDecodeError,
         KeyError,
+        TypeError,
         pickle.UnpicklingError,
         RuntimeError,
         ValueError,
+        OverflowError,
         EOFError,
     ) as exc:
         raise ApiError(
@@ -70,9 +131,8 @@ def _load_model_or_error(
 @router.get("/model/status", response_model=HydraulicModelStatusResponse)
 def get_hydraulic_model_status(request: Request) -> HydraulicModelStatusResponse:
     settings: Settings = request.app.state.settings
-    checkpoint_path, metadata_path, _, _ = _artifact_paths(settings)
     try:
-        _, metadata = load_hydraulic_checkpoint(checkpoint_path, metadata_path)
+        _, metadata = _load_hydraulic_model_cached(settings)
     except FileNotFoundError as exc:
         return HydraulicModelStatusResponse(
             status="unavailable",
@@ -82,9 +142,11 @@ def get_hydraulic_model_status(request: Request) -> HydraulicModelStatusResponse
     except (
         json.JSONDecodeError,
         KeyError,
+        TypeError,
         pickle.UnpicklingError,
         RuntimeError,
         ValueError,
+        OverflowError,
         EOFError,
     ) as exc:
         return HydraulicModelStatusResponse(
@@ -177,6 +239,7 @@ def run_hydraulic_inference(
             with np.load(processed_path, allow_pickle=False) as processed:
                 matrix = np.asarray(processed["features"], dtype=np.float32)
                 test_indices = np.asarray(processed["test_indices"], dtype=np.int64)
+                feature_names = np.asarray(processed["feature_names"])
         except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
             raise ApiError(
                 status_code=503,
@@ -184,6 +247,15 @@ def run_hydraulic_inference(
                 message="Stored UCI hydraulic feature data could not be read.",
                 details=str(exc),
             ) from exc
+        if (
+            feature_names.ndim != 1
+            or tuple(str(name) for name in feature_names.tolist()) != UCI_FEATURE_NAMES
+        ):
+            raise ApiError(
+                status_code=503,
+                code="HYDRAULIC_DATA_INVALID",
+                message="Stored UCI hydraulic feature names or order do not match the model schema.",
+            )
         if matrix.ndim != 2 or matrix.shape[1] != feature_count:
             raise ApiError(
                 status_code=503,
@@ -193,11 +265,22 @@ def run_hydraulic_inference(
                     f"got shape {list(matrix.shape)}."
                 ),
             )
-        if test_indices.size == 0:
+        if not np.all(np.isfinite(matrix)):
             raise ApiError(
                 status_code=503,
                 code="HYDRAULIC_DATA_INVALID",
-                message="The stored UCI hydraulic test split contains no cycles.",
+                message="Stored UCI hydraulic features contain non-finite values.",
+            )
+        if (
+            test_indices.ndim != 1
+            or test_indices.size == 0
+            or np.any(test_indices < 0)
+            or np.any(test_indices >= matrix.shape[0])
+        ):
+            raise ApiError(
+                status_code=503,
+                code="HYDRAULIC_DATA_INVALID",
+                message="The stored UCI hydraulic test split indices are invalid.",
             )
         cycle_index = int(test_indices[0]) if req.cycle_index is None else req.cycle_index
         if cycle_index < 0 or cycle_index >= matrix.shape[0]:
@@ -230,7 +313,14 @@ def run_hydraulic_inference(
             message="Hydraulic preprocessing metadata does not match the model feature count.",
         )
 
-    scaled_features = (feature_vector - mean) / scale
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        scaled_features = (feature_vector - mean) / scale
+    if not np.all(np.isfinite(scaled_features)):
+        raise ApiError(
+            status_code=422,
+            code="NON_FINITE_HYDRAULIC_FEATURE",
+            message="Hydraulic features must remain finite after preprocessing.",
+        )
     tensor = torch.from_numpy(scaled_features.copy()).unsqueeze(0)
     start = time.perf_counter()
     model.eval()

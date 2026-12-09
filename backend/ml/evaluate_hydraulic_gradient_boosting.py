@@ -24,7 +24,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TRANSFER_ROOT = Path(
     os.environ.get(
         "UCI_HYDRAULIC_TRANSFER_DIR",
-        r"\\wsl.localhost\Ubuntu-24.04\home\dell\hydraulic-transfer",
+        str(PROJECT_ROOT / "data" / "hydraulic_transfer"),
     )
 )
 PROFILE_TARGET_COLUMNS = (

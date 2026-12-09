@@ -1,8 +1,8 @@
 {
   "experiment": "uci_hydraulic_gradient_boosting_comparison",
   "created_at_utc": "2026-12-07T18:17:50.404539+00:00",
-  "run_directory": "C:\\Users\\DELL\\cnc-machine-condition-monitoring\\experiments\\gradient_boosting\\run_20261207T180349398400Z",
-  "baseline_report_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\chronological_report.json",
+  "run_directory": "experiments/gradient_boosting/run_20261207T180349398400Z",
+  "baseline_report_path": "external/baseline/chronological_report.json",
   "inputs": {
     "strategy": "chronological_70_15_15_with_purged_boundaries",
     "n_cycles": 2205,
@@ -107,9 +107,9 @@
         }
       }
     },
-    "source_profile_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\profile.txt",
+    "source_profile_path": "external/uci-hydraulic/profile.txt",
     "source_profile_sha256": "867987ca884b2f0fd607ad3918329eba887d095af2befa21122cea518eaa584a",
-    "processed_features_path": "\\\\wsl.localhost\\Ubuntu-24.04\\home\\dell\\hydraulic-transfer\\uci_hydraulic_features.npz",
+    "processed_features_path": "external/uci-hydraulic/uci_hydraulic_features.npz",
     "processed_archive_sha256": "b9b10b12f0a7203b406ce32c655ce38ea87615c2442aaabf71a9e7341a34257d",
     "feature_count": 136,
     "feature_names": [
@@ -1114,9 +1114,9 @@
     "experiment": "uci_hydraulic_chronological_evaluation",
     "cycle_order_basis": "UCI source documentation states rows represent sequential cycles; sensor and profile row indices are preserved by the loader.",
     "chronological_test_evaluation_count": 1,
-    "split_path": "D:\\hydraulic-condition-monitoring\\experiments\\chronological_evaluation\\run_20261206T062005336427Z\\chronological_split.json",
-    "metadata_path": "D:\\hydraulic-condition-monitoring\\experiments\\chronological_evaluation\\run_20261206T062005336427Z\\model_metadata.json",
-    "checkpoint_path": "D:\\hydraulic-condition-monitoring\\experiments\\chronological_evaluation\\run_20261206T062005336427Z\\hydraulic_chronological.pt",
+    "split_path": "external/chronological_evaluation/chronological_split.json",
+    "metadata_path": "external/chronological_evaluation/model_metadata.json",
+    "checkpoint_path": "external/chronological_evaluation/hydraulic_chronological.pt",
     "split": {
       "strategy": "strict_chronological_70_15_15_with_purged_boundaries",
       "cycle_order_basis": "UCI source documentation states rows represent sequential cycles; sensor and profile row indices are preserved by the loader.",
@@ -1311,9 +1311,9 @@
           }
         }
       },
-      "source_profile_path": "D:\\hydraulic-condition-monitoring\\data\\raw\\condition+monitoring+of+hydraulic+systems\\profile.txt",
+      "source_profile_path": "external/uci-hydraulic/profile.txt",
       "source_profile_sha256": "867987ca884b2f0fd607ad3918329eba887d095af2befa21122cea518eaa584a",
-      "processed_features_path": "D:\\hydraulic-condition-monitoring\\data\\processed\\uci_hydraulic_features.npz",
+      "processed_features_path": "external/uci-hydraulic/uci_hydraulic_features.npz",
       "feature_count": 136
     },
     "training": {
@@ -1711,7 +1711,7 @@
     },
     "comparison": {
       "randomized_grouped_reference": {
-        "metrics_path": "D:\\hydraulic-condition-monitoring\\artifacts\\hydraulic_metrics.json",
+        "metrics_path": "external/hydraulic-artifacts/hydraulic_metrics.json",
         "evaluated_on": "Held-out UCI test cycles (372 cycles)",
         "overall": {
           "exact_match_accuracy": 0.572581,

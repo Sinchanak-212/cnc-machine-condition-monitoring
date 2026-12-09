@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -84,9 +86,50 @@ def save_checkpoint(
 
 def load_checkpoint(path: Path, device: str = "cpu") -> tuple[VibrationCNN1D, dict[str, Any]]:
     payload = torch.load(path, map_location=device, weights_only=True)
+    if not isinstance(payload, dict):
+        raise ValueError("Bosch checkpoint must contain a metadata dictionary.")
+
     classes: list[str] = payload["classes"]
     input_spec: dict[str, Any] = payload["input_spec"]
-    in_channels = len(input_spec.get("channels", ["X", "Y", "Z"]))
+    channels = input_spec.get("channels")
+    if (
+        not isinstance(classes, list)
+        or classes != ["good", "bad"]
+        or not all(isinstance(item, str) and item for item in classes)
+    ):
+        raise ValueError("Bosch checkpoint classes must be ordered as good, bad.")
+    if not isinstance(input_spec, dict) or not isinstance(channels, list):
+        raise ValueError("Bosch checkpoint input_spec must define channel names.")
+    if channels != ["X", "Y", "Z"]:
+        raise ValueError("Bosch checkpoint channels must be ordered as X, Y, Z.")
+
+    window_size = input_spec.get("window_size")
+    sampling_rate = input_spec.get("sampling_rate_hz")
+    if (
+        not isinstance(window_size, int)
+        or isinstance(window_size, bool)
+        or window_size <= 0
+    ):
+        raise ValueError("Bosch checkpoint window_size must be a positive integer.")
+    if (
+        not isinstance(sampling_rate, (int, float))
+        or not math.isfinite(float(sampling_rate))
+        or sampling_rate <= 0
+    ):
+        raise ValueError("Bosch checkpoint sampling_rate_hz must be positive and finite.")
+
+    channel_mean = np.asarray(payload.get("channel_mean"), dtype=np.float32)
+    channel_std = np.asarray(payload.get("channel_std"), dtype=np.float32)
+    if (
+        channel_mean.shape != (len(channels),)
+        or channel_std.shape != (len(channels),)
+        or not np.all(np.isfinite(channel_mean))
+        or not np.all(np.isfinite(channel_std))
+        or np.any(channel_std <= 0)
+    ):
+        raise ValueError("Bosch checkpoint channel normalization values are invalid.")
+
+    in_channels = len(channels)
     model = VibrationCNN1D(in_channels=in_channels, num_classes=len(classes))
     model.load_state_dict(payload["state_dict"])
     model.eval()
