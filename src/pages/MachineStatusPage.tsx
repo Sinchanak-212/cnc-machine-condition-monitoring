@@ -98,7 +98,9 @@ export function MachineStatusPage() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <MockRibbon className="bg-black/30 text-white border-white/40" />
+              {primaryAlarm.source === "simulated" && (
+                <MockRibbon className="bg-black/30 text-white border-white/40" />
+              )}
               <span className="font-mono text-xs">
                 Triggered: {formatUtcTimestamp(primaryAlarm.triggered_at)}
               </span>

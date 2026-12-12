@@ -47,7 +47,7 @@ class Settings:
         default_factory=lambda: Path(
             os.getenv(
                 "UCI_HYDRAULIC_DATA_DIR",
-                r"D:\hydraulic-condition-monitoring\data\raw\condition+monitoring+of+hydraulic+systems",
+                str(BACKEND_DIR / "data" / "hydraulic"),
             )
         )
     )
@@ -55,7 +55,7 @@ class Settings:
         default_factory=lambda: Path(
             os.getenv(
                 "UCI_HYDRAULIC_PROCESSED_DIR",
-                r"D:\hydraulic-condition-monitoring\data\processed",
+                str(BACKEND_DIR / "data" / "hydraulic" / "processed"),
             )
         )
     )
@@ -63,8 +63,18 @@ class Settings:
         default_factory=lambda: Path(
             os.getenv(
                 "UCI_HYDRAULIC_ARTIFACTS_DIR",
-                r"D:\hydraulic-condition-monitoring\artifacts",
+                str(BACKEND_DIR / "artifacts" / "hydraulic"),
             )
+        )
+    )
+    bosch_data_dir: Path = field(
+        default_factory=lambda: Path(
+            os.getenv("BOSCH_DATA_DIR", str(BACKEND_DIR / "data" / "bosch"))
+        )
+    )
+    bosch_checkpoint_path: Path = field(
+        default_factory=lambda: Path(
+            os.getenv("BOSCH_CHECKPOINT_PATH", str(BACKEND_DIR / "artifacts" / "bosch" / "vibration_cnn1d.pt"))
         )
     )
     enable_simulator: bool = field(
@@ -81,4 +91,3 @@ class Settings:
 
 def get_settings() -> Settings:
     return Settings()
-

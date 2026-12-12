@@ -8,4 +8,5 @@ export const api: CncMonitorApi = ENV.USE_MOCK ? mockApi : realApi;
 export * from "./types";
 export * from "./schemas";
 export { ApiClientError, normalizeApiError } from "./client";
+export type { BoschRecordingInferencePayload } from "./types";
 

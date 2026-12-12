@@ -3,6 +3,7 @@ import {
   ActiveAlarmsResponseSchema,
   AlarmHistoryResponseSchema,
   AlarmSchema,
+  BoschRecordingInferenceResponseSchema,
   DatasetsResponseSchema,
   DatasetUploadResponseSchema,
   EventsResponseSchema,
@@ -193,6 +194,14 @@ export const realApi: CncMonitorApi = {
       method: "POST",
       body: { scenario },
     });
+  },
+
+  runBoschRecordingInference(payload) {
+    return requestJson(
+      "/bosch/recording/infer",
+      BoschRecordingInferenceResponseSchema,
+      { method: "POST", body: payload }
+    );
   },
 };
 

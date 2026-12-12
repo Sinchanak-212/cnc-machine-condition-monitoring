@@ -15,7 +15,6 @@ import type {
   SensorCurrentItem,
   SensorMetadata,
 } from "@/api/types";
-import { MockRibbon } from "@/components/common/DataSourceBadge";
 import { ErrorState, PanelSkeleton } from "@/components/common/States";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/common/ui";
@@ -93,7 +92,11 @@ export const SensorDetailPanel = memo(function SensorDetailPanel({
           <div>
             <CardTitle className="flex items-center gap-2 text-sm">
               <span>{sensor.name}</span>
-              <MockRibbon />
+              {globalSource === "simulated" && (
+                <span className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  DEMO
+                </span>
+              )}
             </CardTitle>
             <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
               {sensor.sensor_id} | {meta?.signal_type ?? sensor.kind} | source:{" "}

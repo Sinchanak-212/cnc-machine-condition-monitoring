@@ -436,3 +436,32 @@ export const SimulatorStatusResponseSchema = z.object({
   source: DataSourceSchema,
 });
 
+// ---------------------------------------------------------------------------
+// Bosch recording-level inference
+// ---------------------------------------------------------------------------
+
+export const BoschRecordingInferenceInSchema = z.object({
+  recording_path: z.string(),
+  threshold: z.number().optional(),
+});
+
+export const BoschRecordingInferenceResponseSchema = z.object({
+  status: z.literal("ok"),
+  source: z.literal("model"),
+  model_id: z.string(),
+  model_version: z.string(),
+  inference_time_ms: z.number(),
+  prediction: z.object({
+    label: z.string(),
+    bad_probability: z.number(),
+    threshold: z.number(),
+  }),
+  recording: z.object({
+    n_samples: z.number(),
+    window_count: z.number(),
+    machine: z.string().nullable().optional(),
+    operation: z.string().nullable().optional(),
+    label_hint: z.string().nullable().optional(),
+  }),
+});
+

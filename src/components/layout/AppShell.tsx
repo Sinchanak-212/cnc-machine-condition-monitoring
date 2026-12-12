@@ -3,9 +3,11 @@ import { Outlet, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/common/Toaster";
 import { APP_NAME } from "@/config/constants";
 import { useActiveAlarms } from "@/hooks/useActiveAlarms";
+import { useHealth } from "@/hooks/useHealth";
 import { useMachineStatus } from "@/hooks/useMachineStatus";
 import { useSensorsCurrent } from "@/hooks/useSensorsCurrent";
 import { AlarmBanner } from "./AlarmBanner";
+import { DemoBanner } from "./DemoBanner";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
@@ -31,6 +33,7 @@ export function AppShell() {
   const activeAlarmsQuery = useActiveAlarms();
   const machineStatusQuery = useMachineStatus();
   const sensorsCurrentQuery = useSensorsCurrent();
+  const healthQuery = useHealth();
 
   const activeAlarms = activeAlarmsQuery.data?.items ?? [];
   const unacknowledgedCount = activeAlarms.filter((alarm) => !alarm.acknowledged).length;
@@ -39,6 +42,9 @@ export function AppShell() {
     sensorsCurrentQuery.data?.source ?? machineStatusQuery.data?.data_source;
   const lastUpdated =
     sensorsCurrentQuery.data?.as_of ?? machineStatusQuery.data?.as_of;
+
+  const demoMode = healthQuery.data?.demo_mode ?? false;
+  const simulatorRunning = healthQuery.data?.simulator_running ?? false;
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
@@ -58,6 +64,7 @@ export function AppShell() {
           unacknowledgedCount={unacknowledgedCount}
           onOpenMobileNav={() => setMobileOpen(true)}
         />
+        <DemoBanner demoMode={demoMode} simulatorRunning={simulatorRunning} />
         <AlarmBanner alarms={activeAlarms} />
         <main className="flex-1 p-4 md:p-6">
           <div className="mx-auto max-w-[1440px]">

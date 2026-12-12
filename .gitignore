@@ -28,3 +28,5 @@ data/hydraulic_transfer/
 **/*.pth
 **/*.joblib
 experiments/gradient_boosting/**/test_predictions.csv
+
+**/.venv*/

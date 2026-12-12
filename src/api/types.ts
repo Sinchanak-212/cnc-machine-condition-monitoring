@@ -4,6 +4,7 @@ import {
   AlarmHistoryResponseSchema,
   AlarmSchema,
   ApiErrorBodySchema,
+  BoschRecordingInferenceResponseSchema,
   ComparisonDirectionSchema,
   DataSourceSchema,
   DatasetItemSchema,
@@ -75,6 +76,9 @@ export type HydraulicMetricsResponse = z.infer<
 export type HydraulicInferenceResponse = z.infer<
   typeof HydraulicInferenceResponseSchema
 >;
+export type BoschRecordingInferenceResponse = z.infer<
+  typeof BoschRecordingInferenceResponseSchema
+>;
 export type SimulatorStatusResponse = z.infer<typeof SimulatorStatusResponseSchema>;
 
 export interface ThresholdUpdatePayload {
@@ -112,6 +116,11 @@ export interface InferenceRunPayload {
 export interface HydraulicInferencePayload {
   cycle_index?: number;
   features?: number[];
+}
+
+export interface BoschRecordingInferencePayload {
+  recording_path: string;
+  threshold?: number;
 }
 
 export interface CncMonitorApi {
@@ -159,5 +168,8 @@ export interface CncMonitorApi {
   ): Promise<HydraulicInferenceResponse>;
   getSimulatorStatus(signal?: AbortSignal): Promise<SimulatorStatusResponse>;
   applySimulatorScenario(scenario: string): Promise<SimulatorStatusResponse>;
+  runBoschRecordingInference(
+    payload: BoschRecordingInferencePayload
+  ): Promise<BoschRecordingInferenceResponse>;
 }
 

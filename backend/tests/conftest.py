@@ -21,6 +21,8 @@ def test_settings(tmp_path: Path) -> Settings:
         db_path=tmp_path / "test_cnc.db",
         datasets_dir=tmp_path / "datasets",
         artifacts_dir=tmp_path / "artifacts",
+        bosch_data_dir=tmp_path / "bosch_data",
+        bosch_checkpoint_path=tmp_path / "artifacts" / "vibration_cnn1d.pt",
         enable_simulator=False,
         stale_after_seconds=15,
         cors_origins=["http://localhost:5173"],

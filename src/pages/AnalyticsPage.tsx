@@ -3,6 +3,7 @@ import {
   BrainCircuit,
   ChevronDown,
   ChevronRight,
+  FileBarChart2,
   Info,
   Play,
   Sparkles,
@@ -17,7 +18,7 @@ import {
   YAxis,
 } from "recharts";
 import { ApiClientError } from "@/api/client";
-import type { InferenceRunResponse } from "@/api/types";
+import type { BoschRecordingInferenceResponse, InferenceRunResponse } from "@/api/types";
 import { EmptyState, ErrorState, PanelSkeleton } from "@/components/common/States";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import {
@@ -34,6 +35,7 @@ import {
 import { BoschDatasetCard } from "@/components/ml/BoschDatasetCard";
 import { EvaluationMetricsPanel } from "@/components/ml/ConfusionMatrixHeatmap";
 import { ENV } from "@/config/env";
+import { useBoschRecordingInference } from "@/hooks/useBoschRecordingInference";
 import { useDatasets } from "@/hooks/useDatasets";
 import { useInference } from "@/hooks/useInference";
 import { useMetrics } from "@/hooks/useMetrics";
@@ -84,11 +86,15 @@ export function AnalyticsPage() {
     null
   );
   const [schemaOpen, setSchemaOpen] = useState(false);
+  const [recordingPath, setRecordingPath] = useState("");
+  const [recordingResult, setRecordingResult] =
+    useState<BoschRecordingInferenceResponse | null>(null);
 
   const modelStatusQuery = useModelStatus();
   const datasetsQuery = useDatasets();
   const metricsQuery = useMetrics();
   const inferenceMutation = useInference();
+  const recordingMutation = useBoschRecordingInference();
 
   const modelReady = !ENV.USE_MOCK && modelStatusQuery.data?.status === "ready";
   const datasets = datasetsQuery.data?.items ?? [];
@@ -114,6 +120,21 @@ export function AnalyticsPage() {
         setInferenceResult(null);
         setModelUnavailableMsg(err.message);
       }
+    }
+  };
+
+  const handleRunRecordingInference = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!recordingPath.trim() || !modelReady) return;
+    setRecordingResult(null);
+    try {
+      const res = await recordingMutation.mutateAsync({
+        recording_path: recordingPath.trim(),
+        threshold: 0.20,
+      });
+      setRecordingResult(res);
+    } catch {
+      // hook already toasts
     }
   };
 
@@ -435,6 +456,148 @@ export function AnalyticsPage() {
       )}
 
       <BoschDatasetCard showClassNote />
+
+      {/* Recording-level inference card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileBarChart2 className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Bosch Recording-Level Inference</span>
+          </CardTitle>
+          <CardDescription>
+            Slides all 2048-sample windows over a full HDF5 recording and returns
+            the mean bad-probability. Uses POST /bosch/recording/infer. The path
+            must be relative to the server-side BOSCH_DATA_DIR.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form
+            onSubmit={handleRunRecordingInference}
+            className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+          >
+            <div>
+              <label
+                htmlFor="rec-path"
+                className="mb-1 block text-xs font-medium text-foreground"
+              >
+                Recording path (relative to BOSCH_DATA_DIR)
+              </label>
+              <Input
+                id="rec-path"
+                type="text"
+                placeholder="e.g. M01/OP00/good/rec_001.h5"
+                value={recordingPath}
+                onChange={(e) => setRecordingPath(e.target.value)}
+                disabled={!modelReady}
+                className="font-mono text-xs"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Relative path only. Absolute paths and directory traversal are
+                rejected by the server.
+              </p>
+            </div>
+            <div>
+              <Button
+                type="submit"
+                disabled={
+                  !modelReady ||
+                  !recordingPath.trim() ||
+                  recordingMutation.isPending
+                }
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                {recordingMutation.isPending ? "Running..." : "Run on recording"}
+              </Button>
+            </div>
+          </form>
+
+          {!modelReady && (
+            <p className="text-xs text-muted-foreground">
+              Inference is disabled until the backend reports a valid trained
+              Bosch model.
+            </p>
+          )}
+
+          {recordingMutation.isError && (
+            <ErrorState
+              title="Recording inference failed"
+              error={recordingMutation.error}
+              onRetry={() =>
+                recordingMutation.mutate({
+                  recording_path: recordingPath.trim(),
+                  threshold: 0.20,
+                })
+              }
+            />
+          )}
+
+          {recordingResult && recordingResult.source === "model" && (
+            <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge className="border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                    Bosch recording result
+                  </Badge>
+                  <span className="font-mono text-sm font-bold text-foreground">
+                    {recordingResult.prediction.label === "bad"
+                      ? "⚠ Anomalous vibration"
+                      : "✓ Normal vibration"}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {recordingResult.model_id} v{recordingResult.model_version} ·{" "}
+                  {recordingResult.inference_time_ms} ms
+                </span>
+              </div>
+
+              <dl className="grid gap-3 text-xs sm:grid-cols-3">
+                <div className="rounded border border-border p-2.5">
+                  <dt className="text-muted-foreground">Mean bad probability</dt>
+                  <dd className="mt-0.5 font-mono font-bold text-lg">
+                    {(recordingResult.prediction.bad_probability * 100).toFixed(2)}%
+                  </dd>
+                </div>
+                <div className="rounded border border-border p-2.5">
+                  <dt className="text-muted-foreground">Threshold applied</dt>
+                  <dd className="mt-0.5 font-mono">
+                    {(recordingResult.prediction.threshold * 100).toFixed(0)}%
+                  </dd>
+                  <dd className="text-muted-foreground text-[11px]">
+                    validation-selected
+                  </dd>
+                </div>
+                <div className="rounded border border-border p-2.5">
+                  <dt className="text-muted-foreground">Windows / samples</dt>
+                  <dd className="mt-0.5 font-mono">
+                    {recordingResult.recording.window_count} ×{" "}
+                    {recordingResult.recording.n_samples.toLocaleString()} pts
+                  </dd>
+                </div>
+              </dl>
+
+              {(recordingResult.recording.machine ||
+                recordingResult.recording.operation) && (
+                <div className="text-xs text-muted-foreground">
+                  {[
+                    recordingResult.recording.machine,
+                    recordingResult.recording.operation,
+                    recordingResult.recording.label_hint
+                      ? `dir: ${recordingResult.recording.label_hint}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" / ")}
+                </div>
+              )}
+
+              <p className="text-[11px] text-muted-foreground">
+                Mean bad-probability is aggregated across all windows.
+                Classification is not equivalent to real-time PLC fault detection.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

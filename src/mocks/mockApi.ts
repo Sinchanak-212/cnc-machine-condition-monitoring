@@ -903,5 +903,14 @@ export const mockApi: CncMonitorApi = {
       source: "simulated",
     };
   },
+
+  async runBoschRecordingInference(): Promise<never> {
+    throw new ApiClientError({
+      status: 503,
+      code: "MODEL_UNAVAILABLE",
+      message:
+        "Bosch recording inference is not available in frontend mock mode. Set VITE_USE_MOCK=false to connect to FastAPI.",
+    });
+  },
 };
 

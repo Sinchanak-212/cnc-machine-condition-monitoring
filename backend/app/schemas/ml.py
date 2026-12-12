@@ -183,3 +183,44 @@ class SimulatorStatusResponse(BaseModel):
 class SimulatorScenarioIn(BaseModel):
     scenario: str
 
+
+# ---------------------------------------------------------------------------
+# Bosch recording-level inference
+# ---------------------------------------------------------------------------
+
+
+class BoschRecordingInferenceIn(BaseModel):
+    """Request body for POST /bosch/recording/infer.
+
+    recording_path must be a relative path within the configured
+    BOSCH_DATA_DIR (e.g. "M01/OP00/good/rec_001.h5").
+    Absolute paths and path-traversal sequences are rejected.
+    """
+
+    recording_path: str
+    threshold: float = 0.20
+
+
+class BoschRecordingPredictionOut(BaseModel):
+    label: str
+    bad_probability: float
+    threshold: float
+
+
+class BoschRecordingMetadataOut(BaseModel):
+    n_samples: int
+    window_count: int
+    machine: str | None = None
+    operation: str | None = None
+    label_hint: str | None = None
+
+
+class BoschRecordingInferenceResponse(BaseModel):
+    status: Literal["ok"]
+    source: Literal["model"]
+    model_id: str
+    model_version: str
+    inference_time_ms: float
+    prediction: BoschRecordingPredictionOut
+    recording: BoschRecordingMetadataOut
+

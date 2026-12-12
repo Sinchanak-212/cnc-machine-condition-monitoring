@@ -22,6 +22,10 @@ from app.db.models import DatasetModel, ModelRegistryModel
 from app.errors import ApiError
 from app.routers.health import get_db_session
 from app.schemas.ml import (
+    BoschRecordingInferenceIn,
+    BoschRecordingInferenceResponse,
+    BoschRecordingMetadataOut,
+    BoschRecordingPredictionOut,
     InferencePredictionOut,
     InferenceRunIn,
     InferenceRunResponse,
@@ -31,6 +35,10 @@ from app.schemas.ml import (
     SignalsPreviewOut,
 )
 from app.services.dataset_service import load_vibration_array_from_dataset
+from app.services.bosch_inference import (
+    DEFAULT_THRESHOLD,
+    run_recording_inference,
+)
 from ml.features import normalize_window
 from ml.model import VibrationCNN1D, load_checkpoint
 
@@ -119,6 +127,11 @@ def _find_checkpoint(
         if reg_path.is_file():
             return reg, reg_path
         reg = None
+
+    # Try the dedicated Bosch checkpoint path from settings first
+    bosch_ckpt = settings.bosch_checkpoint_path
+    if bosch_ckpt.is_file():
+        return reg, bosch_ckpt
 
     for name in ("vibration_cnn1d.pt", "model_checkpoint.pt"):
         candidate = settings.artifacts_dir / name
@@ -380,5 +393,67 @@ def run_inference(
             channels=preview_channels,
             sampling_rate_hz=float(fs),
             samples=preview_samples,
+        ),
+    )
+
+
+@router.post("/bosch/recording/infer", response_model=BoschRecordingInferenceResponse)
+def run_bosch_recording_inference(
+    req: BoschRecordingInferenceIn,
+    request: Request,
+    db: Session = Depends(get_db_session),
+) -> BoschRecordingInferenceResponse:
+    """Run recording-level inference on a Bosch HDF5 file.
+
+    Slides 2048-sample windows (stride 1024) over the recording, averages
+    the bad-class probability across all windows, and applies the threshold
+    to produce a single predicted label for the recording.
+
+    ``recording_path`` must be a **relative** path within the server-side
+    ``BOSCH_DATA_DIR``; absolute paths and path-traversal sequences are
+    rejected with 400 / 403.  Filesystem paths are never included in the
+    response.
+    """
+    settings: Settings = request.app.state.settings
+    reg, ckpt_path = _find_checkpoint(settings, db)
+    if ckpt_path is None:
+        raise ApiError(
+            status_code=503,
+            code="MODEL_UNAVAILABLE",
+            message="No trained Bosch model is available for recording inference.",
+        )
+
+    model, payload = _load_model_or_error(ckpt_path, reg)
+    model_id = reg.model_id if reg is not None else str(payload.get("model_id", "bosch-vib-cnn1d"))
+    model_version = reg.version if reg is not None else str(payload.get("version", "1.0.0"))
+
+    threshold = req.threshold if req.threshold is not None else DEFAULT_THRESHOLD
+
+    result = run_recording_inference(
+        recording_path=req.recording_path,
+        model=model,
+        payload=payload,
+        data_dir=settings.bosch_data_dir,
+        threshold=threshold,
+        device="cpu",
+    )
+
+    return BoschRecordingInferenceResponse(
+        status="ok",
+        source="model",
+        model_id=model_id,
+        model_version=model_version,
+        inference_time_ms=result["inference_time_ms"],
+        prediction=BoschRecordingPredictionOut(
+            label=result["predicted_label"],
+            bad_probability=result["bad_probability"],
+            threshold=result["threshold"],
+        ),
+        recording=BoschRecordingMetadataOut(
+            n_samples=result["n_samples"],
+            window_count=result["window_count"],
+            machine=result["machine"],
+            operation=result["operation"],
+            label_hint=result["label_hint"],
         ),
     )
