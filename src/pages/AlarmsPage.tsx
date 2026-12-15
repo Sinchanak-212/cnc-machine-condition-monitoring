@@ -34,6 +34,18 @@ import { useActiveAlarms } from "@/hooks/useActiveAlarms";
 import { useAlarmHistory } from "@/hooks/useAlarmHistory";
 import { cn, escapeCsvCell, formatUtcTimestamp } from "@/lib/utils";
 
+const DEMONSTRATION_ALARM_CODE = "DEMO_HIGH_SPINDLE_VIBRATION";
+
+function isDemonstrationAlarm(alarm: Alarm): boolean {
+  return alarm.code === DEMONSTRATION_ALARM_CODE;
+}
+
+function alarmSourceLabel(alarm: Alarm): string {
+  return isDemonstrationAlarm(alarm)
+    ? "Manual demonstration record"
+    : alarm.source;
+}
+
 export function AlarmsPage() {
   const [tab, setTab] = useState<"active" | "history">("active");
   const [ackTarget, setAckTarget] = useState<Alarm | null>(null);
@@ -93,7 +105,7 @@ export function AlarmsPage() {
           r.reset,
           r.reset_by,
           r.reset_at,
-          r.source,
+          alarmSourceLabel(r),
         ]
           .map(escapeCsvCell)
           .join(",")
@@ -197,11 +209,19 @@ export function AlarmsPage() {
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <DataSourceBadge source={alarm.source} />
+                      {isDemonstrationAlarm(alarm) && (
+                        <Badge className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                          Manual demonstration record
+                        </Badge>
+                      )}
                       <span className="font-mono text-xs font-bold text-foreground">
                         {alarm.alarm_number}
                       </span>
                       <StatusBadge
                         status={alarm.severity === "alarm" ? "alarm" : "warning"}
+                        labelOverride={
+                          isDemonstrationAlarm(alarm) ? "High" : undefined
+                        }
                       />
                       <AlarmStateChip alarm={alarm} />
                       {alarm.threshold_is_example && (
@@ -214,6 +234,11 @@ export function AlarmsPage() {
                     <h3 className="text-sm font-bold text-foreground">
                       {alarm.description}
                     </h3>
+                    {isDemonstrationAlarm(alarm) && (
+                      <p className="text-xs text-muted-foreground">
+                        Machine: CNC-01 · Alarm: Demonstration High Spindle Vibration
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-muted-foreground">
                       <span>
@@ -470,6 +495,9 @@ export function AlarmsPage() {
                           <td className="py-2.5 pr-3">
                             <StatusBadge
                               status={row.severity === "alarm" ? "alarm" : "warning"}
+                              labelOverride={
+                                isDemonstrationAlarm(row) ? "High" : undefined
+                              }
                             />
                           </td>
                           <td className="py-2.5 pr-3 text-muted-foreground">
@@ -490,7 +518,7 @@ export function AlarmsPage() {
                               : "No"}
                           </td>
                           <td className="py-2.5 font-mono text-muted-foreground">
-                            {row.source}
+                            {alarmSourceLabel(row)}
                           </td>
                         </tr>
                       ))}
@@ -553,6 +581,11 @@ export function AlarmsPage() {
               <p className="text-sm font-bold text-foreground">
                 {drawerAlarm.description}
               </p>
+              {isDemonstrationAlarm(drawerAlarm) && (
+                <p className="text-muted-foreground">
+                  Machine: CNC-01 · Alarm: Demonstration High Spindle Vibration
+                </p>
+              )}
               <AlarmStateChip alarm={drawerAlarm} />
             </div>
 
@@ -610,7 +643,7 @@ export function AlarmsPage() {
               )}
               <div className="flex justify-between gap-2">
                 <dt className="text-muted-foreground">Data Source</dt>
-                <dd className="font-mono">{drawerAlarm.source}</dd>
+                <dd className="font-mono">{alarmSourceLabel(drawerAlarm)}</dd>
               </div>
             </dl>
             {!drawerAlarm.reset && (

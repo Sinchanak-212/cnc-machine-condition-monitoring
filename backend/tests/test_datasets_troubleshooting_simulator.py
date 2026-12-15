@@ -123,7 +123,9 @@ def test_normal_simulator_stays_safe_and_changes_readings(tmp_path: Path) -> Non
         first = sim_client.get("/api/v1/sensors/current").json()
         assert first["source"] == "simulated"
         assert all(item["status"] == "normal" for item in first["items"])
-        assert sim_client.get("/api/v1/alarms/active").json()["total"] == 0
+        active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(active) == 1
+        assert active[0]["code"] == "DEMO_HIGH_SPINDLE_VIBRATION"
 
         sim_client.app.state.simulator.step_once()
         second = sim_client.get("/api/v1/sensors/current").json()
@@ -140,7 +142,7 @@ def test_normal_simulator_stays_safe_and_changes_readings(tmp_path: Path) -> Non
             }
         )
         machine = sim_client.get("/api/v1/machine/status").json()
-        assert machine["overall"] == "normal"
+        assert machine["overall"] == "alarm"
         assert machine["data_source"] == "simulated"
 
 
@@ -155,6 +157,16 @@ def test_warning_and_individual_fault_scenarios_are_scoped(tmp_path: Path) -> No
         assert warning.json()["active_scenario"] == "warning_only"
 
         active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        demo_alarm = next(
+            alarm
+            for alarm in active
+            if alarm["code"] == "DEMO_HIGH_SPINDLE_VIBRATION"
+        )
+        active_warnings = [
+            alarm
+            for alarm in active
+            if alarm["code"] != "DEMO_HIGH_SPINDLE_VIBRATION"
+        ]
         expected_warning_sensors = {
             "air_pressure",
             "hydraulic_oil_level",
@@ -162,22 +174,30 @@ def test_warning_and_individual_fault_scenarios_are_scoped(tmp_path: Path) -> No
             "coolant_flow",
             "spindle_temp",
         }
-        assert {alarm["sensor_id"] for alarm in active} == expected_warning_sensors
-        assert all(alarm["severity"] == "warning" for alarm in active)
-        assert all(alarm["source"] == "simulated" for alarm in active)
-        assert sim_client.get("/api/v1/machine/status").json()["overall"] == "warning"
+        assert demo_alarm["condition_present"] is True
+        assert {alarm["sensor_id"] for alarm in active_warnings} == expected_warning_sensors
+        assert all(alarm["severity"] == "warning" for alarm in active_warnings)
+        assert all(alarm["source"] == "simulated" for alarm in active_warnings)
+        assert sim_client.get("/api/v1/machine/status").json()["overall"] == "alarm"
 
         sim_client.post(
             "/api/v1/simulator/scenario",
             json={"scenario": "normal"},
         )
-        assert sim_client.get("/api/v1/alarms/active").json()["total"] == 0
-        assert sim_client.get("/api/v1/machine/status").json()["overall"] == "normal"
+        active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(active) == 1
+        assert active[0]["code"] == "DEMO_HIGH_SPINDLE_VIBRATION"
+        assert sim_client.get("/api/v1/machine/status").json()["overall"] == "alarm"
         history = sim_client.get(
             "/api/v1/alarms/history?reset=false&page_size=100"
         ).json()
-        assert history["total"] == len(expected_warning_sensors)
-        assert all(not alarm["condition_present"] for alarm in history["items"])
+        warning_history = [
+            alarm
+            for alarm in history["items"]
+            if alarm["code"] != "DEMO_HIGH_SPINDLE_VIBRATION"
+        ]
+        assert len(warning_history) == len(expected_warning_sensors)
+        assert all(not alarm["condition_present"] for alarm in warning_history)
 
         fault = sim_client.post(
             "/api/v1/simulator/scenario",
@@ -185,25 +205,32 @@ def test_warning_and_individual_fault_scenarios_are_scoped(tmp_path: Path) -> No
         )
         assert fault.status_code == 200
         active = sim_client.get("/api/v1/alarms/active").json()["items"]
-        assert len(active) == 1
-        assert active[0]["sensor_id"] == "safety_door"
-        assert active[0]["severity"] == "alarm"
-        assert active[0]["source"] == "simulated"
+        door_alarm = next(
+            alarm for alarm in active if alarm["code"] == "SAFETY_DOOR_OPEN"
+        )
+        assert door_alarm["sensor_id"] == "safety_door"
+        assert door_alarm["severity"] == "alarm"
+        assert door_alarm["source"] == "simulated"
 
-        alarm_id = active[0]["alarm_id"]
+        alarm_id = door_alarm["alarm_id"]
         sim_client.post(
             "/api/v1/simulator/scenario",
             json={"scenario": "door_open"},
         )
         active = sim_client.get("/api/v1/alarms/active").json()["items"]
-        assert len(active) == 1
-        assert active[0]["alarm_id"] == alarm_id
+        assert len(active) == 2
+        repeated_door_alarm = next(
+            alarm for alarm in active if alarm["code"] == "SAFETY_DOOR_OPEN"
+        )
+        assert repeated_door_alarm["alarm_id"] == alarm_id
 
         sim_client.post(
             "/api/v1/simulator/scenario",
             json={"scenario": "normal"},
         )
-        assert sim_client.get("/api/v1/alarms/active").json()["total"] == 0
+        active = sim_client.get("/api/v1/alarms/active").json()["items"]
+        assert len(active) == 1
+        assert active[0]["code"] == "DEMO_HIGH_SPINDLE_VIBRATION"
 
 
 def test_simulator_when_explicitly_enabled(tmp_path: Path) -> None:
@@ -246,8 +273,8 @@ def test_simulator_when_explicitly_enabled(tmp_path: Path) -> None:
         )
 
         alarms = sim_client.get("/api/v1/alarms/active").json()["items"]
-        assert len(alarms) == 9
-        assert len({alarm["code"] for alarm in alarms}) == 9
+        assert len(alarms) == 10
+        assert len({alarm["code"] for alarm in alarms}) == 10
         assert all(alarm["source"] == "simulated" for alarm in alarms)
         oil_alarm = next(
             alarm for alarm in alarms if alarm["sensor_id"] == "hydraulic_oil_level"
@@ -260,6 +287,6 @@ def test_simulator_when_explicitly_enabled(tmp_path: Path) -> None:
             json={"scenario": "multi_fault"},
         )
         repeated = sim_client.get("/api/v1/alarms/active").json()["items"]
-        assert len(repeated) == 9
+        assert len(repeated) == 10
         assert {alarm["code"]: alarm["alarm_id"] for alarm in repeated} == alarm_ids
 

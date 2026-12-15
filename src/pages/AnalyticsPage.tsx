@@ -33,12 +33,10 @@ import {
   Select,
 } from "@/components/common/ui";
 import { BoschDatasetCard } from "@/components/ml/BoschDatasetCard";
-import { EvaluationMetricsPanel } from "@/components/ml/ConfusionMatrixHeatmap";
 import { ENV } from "@/config/env";
 import { useBoschRecordingInference } from "@/hooks/useBoschRecordingInference";
 import { useDatasets } from "@/hooks/useDatasets";
 import { useInference } from "@/hooks/useInference";
-import { useMetrics } from "@/hooks/useMetrics";
 import { useModelStatus } from "@/hooks/useModelStatus";
 import { formatUtcTimestamp } from "@/lib/utils";
 
@@ -92,7 +90,6 @@ export function AnalyticsPage() {
 
   const modelStatusQuery = useModelStatus();
   const datasetsQuery = useDatasets();
-  const metricsQuery = useMetrics();
   const inferenceMutation = useInference();
   const recordingMutation = useBoschRecordingInference();
 
@@ -395,37 +392,6 @@ export function AnalyticsPage() {
                 </div>
               )}
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Bosch Evaluation Metrics</CardTitle>
-          <CardDescription>
-            Metrics served by GET /metrics. Values come from the backend
-            evaluation artifact and are never computed client-side.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {metricsQuery.isLoading ? (
-            <PanelSkeleton rows={3} className="border-0 shadow-none" />
-          ) : metricsQuery.isError ? (
-            <ErrorState
-              title="Failed to load Bosch evaluation metrics"
-              error={metricsQuery.error}
-              onRetry={() => metricsQuery.refetch()}
-            />
-          ) : !metricsQuery.data || !metricsQuery.data.available ? (
-            <EmptyState
-              title="Bosch training/evaluation results are not available."
-              description={
-                metricsQuery.data?.reason ??
-                "No completed Bosch training run has published real held-out evaluation metrics."
-              }
-            />
-          ) : (
-            <EvaluationMetricsPanel data={metricsQuery.data} />
           )}
         </CardContent>
       </Card>

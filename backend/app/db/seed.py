@@ -241,9 +241,9 @@ SEED_SENSORS = [
 
 
 def seed_database(session: Session) -> None:
-    """Idempotently seed static sensor definitions and example thresholds.
+    """Idempotently seed static sensor definitions, thresholds, and a demo alarm.
 
-    Never seeds fabricated sensor readings, alarms, or ML predictions.
+    Never seeds fabricated sensor readings or ML predictions.
     """
     now = datetime.now(timezone.utc)
     for item in SEED_SENSORS:
@@ -284,15 +284,16 @@ def seed_database(session: Session) -> None:
 
     session.flush()
 
-    if session.get(AlarmModel, "demo-high-spindle-vibration") is None:
+    demo_alarm = session.get(AlarmModel, "demo-high-spindle-vibration")
+    if demo_alarm is None:
         session.add(
             AlarmModel(
                 alarm_id="demo-high-spindle-vibration",
                 alarm_number="DEMO-001",
                 code="DEMO_HIGH_SPINDLE_VIBRATION",
-                description="Demonstration High Spindle Vibration (CNC-01): Illustrating an abnormal vibration condition",
+                description="Demonstration alarm illustrating an abnormal vibration condition.",
                 severity="alarm",
-                sensor_id="air_pressure",
+                sensor_id="spindle_temp",
                 measured_value=None,
                 measured_is_numeric=False,
                 threshold_value=None,
@@ -301,14 +302,35 @@ def seed_database(session: Session) -> None:
                 comparison=None,
                 triggered_at=now,
                 cleared_at=None,
-                condition_present=False,
+                condition_present=True,
                 acknowledged=False,
                 reset=False,
-                functions_affected_example="Manual demonstration record (not a verified Bosch inference).",
-                threshold_is_example=True,
+                functions_affected_example=None,
+                threshold_is_example=False,
                 source="simulated",
             )
         )
+    elif (
+        demo_alarm.code == "DEMO_HIGH_SPINDLE_VIBRATION"
+        and demo_alarm.sensor_id == "air_pressure"
+    ):
+        demo_alarm.description = (
+            "Demonstration alarm illustrating an abnormal vibration condition."
+        )
+        demo_alarm.severity = "alarm"
+        demo_alarm.sensor_id = "spindle_temp"
+        demo_alarm.measured_value = None
+        demo_alarm.measured_is_numeric = False
+        demo_alarm.threshold_value = None
+        demo_alarm.threshold_is_numeric = False
+        demo_alarm.unit = None
+        demo_alarm.comparison = None
+        demo_alarm.source = "simulated"
+        demo_alarm.functions_affected_example = None
+        demo_alarm.threshold_is_example = False
+        if not demo_alarm.reset:
+            demo_alarm.condition_present = True
+            demo_alarm.cleared_at = None
 
     session.commit()
 
