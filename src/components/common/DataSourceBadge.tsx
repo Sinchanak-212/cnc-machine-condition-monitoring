@@ -40,17 +40,7 @@ export function DataSourceBadge({
   }
 
   if (source === "simulated") {
-    return (
-      <Badge
-        className={cn(
-          "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tracking-wide",
-          className
-        )}
-      >
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>SIMULATED DATA (backend simulator)</span>
-      </Badge>
-    );
+    return null;
   }
 
   if (source === "uploaded" || source === "model") {

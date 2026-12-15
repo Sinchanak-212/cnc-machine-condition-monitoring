@@ -18,7 +18,7 @@ const LIMITATIONS = [
   "This application is a college-project monitoring prototype and does NOT control any CNC machine.",
   "There is no real PLC connectivity unless a separate backend ingestion adapter is implemented, tested, and verified on authorized hardware.",
   "Configured sensor thresholds shown by default are illustrative example values only; actual limits depend on the CNC machine make, model, and builder.",
-  "Simulated and frontend-mocked telemetry is always explicitly labelled in the UI.",
+  "Sensor readings are simulated and do not represent real CNC or PLC telemetry.",
   "Deep-learning predictions and evaluation metrics exist only if a real model trained on a real vibration dataset is registered and served by the FastAPI backend.",
   "Rule-based threshold alarms (air, hydraulic, lubrication, coolant, spindle temperature, ATC, tool clamp, safety door) and deep-learning vibration anomaly categories are separate systems.",
 ];

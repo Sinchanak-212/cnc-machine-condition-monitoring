@@ -50,7 +50,7 @@ def test_seed_is_idempotent_and_no_fake_telemetry(client) -> None:
         assert len(thresholds) == 10
         assert all(t.is_example is True for t in thresholds)
         assert readings_count == 0
-        assert alarms_count == 0
+        assert alarms_count == 1
 
 
 def test_health_endpoint_defaults(client) -> None:

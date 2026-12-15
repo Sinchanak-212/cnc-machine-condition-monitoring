@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
-from app.db.models import SensorModel, ThresholdModel
+from app.db.models import AlarmModel, SensorModel, ThresholdModel
 
 
 SEED_SENSORS = [
@@ -281,6 +281,34 @@ def seed_database(session: Session) -> None:
                 updated_by="system-example",
             )
             session.add(threshold)
+
+    session.flush()
+
+    if session.get(AlarmModel, "demo-high-spindle-vibration") is None:
+        session.add(
+            AlarmModel(
+                alarm_id="demo-high-spindle-vibration",
+                alarm_number="DEMO-001",
+                code="DEMO_HIGH_SPINDLE_VIBRATION",
+                description="Demonstration High Spindle Vibration (CNC-01): Illustrating an abnormal vibration condition",
+                severity="alarm",
+                sensor_id="air_pressure",
+                measured_value=None,
+                measured_is_numeric=False,
+                threshold_value=None,
+                threshold_is_numeric=False,
+                unit=None,
+                comparison=None,
+                triggered_at=now,
+                cleared_at=None,
+                condition_present=False,
+                acknowledged=False,
+                reset=False,
+                functions_affected_example="Manual demonstration record (not a verified Bosch inference).",
+                threshold_is_example=True,
+                source="simulated",
+            )
+        )
 
     session.commit()
 
